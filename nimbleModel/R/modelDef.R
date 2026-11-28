@@ -770,6 +770,9 @@ modelDefClass <- R6Class(
             varInfo[[lhsVar]]$mins <<- pmin(varInfo[[lhsVar]]$mins, newMinMax[, 1])
             varInfo[[lhsVar]]$maxs <<- pmax(varInfo[[lhsVar]]$maxs, newMinMax[, 2])
             if (anyStoch) {
+              # Collapse i:j to i for logProb for mv nodes but punt if something like n1[i]:n2[i] or (n1[i]+2):5.
+              internallyIndexedSimple <- sapply(decl$indexExpr, \(x) is.call(x) && x[[1]] == ":" && is.numeric(x[[2]]))
+              newMinMax[internallyIndexedSimple, 2] <- newMinMax[internallyIndexedSimple, 1]
               logProbVarInfo[[lhsLogProbVar]]$mins <<- pmin(logProbVarInfo[[lhsLogProbVar]]$mins, newMinMax[, 1])
               logProbVarInfo[[lhsLogProbVar]]$maxs <<- pmax(logProbVarInfo[[lhsLogProbVar]]$maxs, newMinMax[, 2])
             }

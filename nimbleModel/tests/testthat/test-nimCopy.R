@@ -58,7 +58,7 @@ test_that("uncompiled nimCopy copies between models and modelValues, with logPro
   expect_equal(mv["mu", 2], 0.2)
   expect_equal(mv["x", 2], rbind(0, m$x[2:3, ]))
   expect_equal(mv["logProb_mu", 2], m$logProb_mu)
-  expect_equal(mv["logProb_x", 2], cbind(c(0, m$logProb_x[2:3, 1]), 0))
+  expect_equal(mv["logProb_x", 2], rbind(0, m$logProb_x[2:3, 1, drop = FALSE]))
   expect_equal(mv["x", 1], matrix(0, 3, 2)) # other row untouched
 
   # nodes missing: all variables, or only logProb variables
