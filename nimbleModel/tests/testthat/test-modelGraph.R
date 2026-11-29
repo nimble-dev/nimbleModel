@@ -809,7 +809,7 @@ test_that("graph processing error trapping for cycles", {
     mu ~ dnorm(z, 1)
   })
 
-  expect_message(
+  expect_output(
     expect_error(modelDef <- modelDefClass$new(code), "cycle found"),
     "Detected state-space"
   )
@@ -818,7 +818,7 @@ test_that("graph processing error trapping for cycles", {
     y ~ dnorm(y, 1)
   })
 
-  expect_message(
+  expect_output(
     expect_error(modelDef <- modelDefClass$new(code), "cycle found"),
     "Detected state-space"
   )
@@ -1171,7 +1171,7 @@ test_that("warning of non-constant indices without priors", {
 
   k <- c(1:3, 1:3, 1:3, 2)
 
-  expect_message(
+  expect_output(
     modelDef <- modelDefClass$new(code, inits = list(k = k)),
     "Detected use of non-constant indices"
   )
@@ -1201,7 +1201,7 @@ test_that("warning of non-constant indices without priors", {
     }
   })
 
-  expect_message(
+  expect_output(
     modelDef <- modelDefClass$new(code,
       constants = list(k = 1:3)
     ),
@@ -1312,7 +1312,7 @@ test_that("nested indexing", {
       mu[i] ~ dnorm(0, 1)
     }
   })
-  expect_message(
+  expect_output(
     model <- nimbleModel(code, dimensions = list(block = 5)),
     "Detected use of non-constant"
   )
@@ -2769,7 +2769,7 @@ test_that("fully unrolled cases", {
     }
   })
 
-  expect_message(modelDef <- modelDefClass$new(code), "Detected state-space type structure or cycle")
+  expect_output(modelDef <- modelDefClass$new(code), "Detected state-space type structure or cycle")
 
   sortIDs <- lapply(modelDef$calcRules, extractRuleElement, "sortID")
   topRules <- lapply(modelDef$calcRules, extractRuleElement, "top")
@@ -2798,7 +2798,7 @@ test_that("fully unrolled cases", {
     }
   })
 
-  expect_message(modelDef <- modelDefClass$new(code), "Detected state-space type structure or cycle")
+  expect_output(modelDef <- modelDefClass$new(code), "Detected state-space type structure or cycle")
 
   ## This unrolls because don't know what to set as sign for mu rule
   code <- quote({
@@ -2808,7 +2808,7 @@ test_that("fully unrolled cases", {
     }
   })
 
-  expect_message(modelDef <- modelDefClass$new(code), "Detected state-space type structure or cycle")
+  expect_output(modelDef <- modelDefClass$new(code), "Detected state-space type structure or cycle")
 
   code <- quote({
     for (j in 1:5) {
@@ -2825,7 +2825,7 @@ test_that("fully unrolled cases", {
     tau ~ dunif(0, 1)
   })
 
-  expect_message(modelDef <- modelDefClass$new(code), "Detected state-space type structure or cycle")
+  expect_output(modelDef <- modelDefClass$new(code), "Detected state-space type structure or cycle")
 
   sortIDs <- lapply(modelDef$calcRules, extractRuleElement, "sortID")
   topRules <- lapply(modelDef$calcRules, extractRuleElement, "top")
@@ -2859,7 +2859,7 @@ test_that("SSM using arbitrary indexing", {
     tau ~ dunif(0, 1)
   })
 
-  expect_message(
+  expect_output(
     modelDef <- modelDefClass$new(code, constants = list(k = c(2, 3, 4, 5, 6))),
     "Detected state-space"
   )
@@ -2896,7 +2896,7 @@ test_that("actual cycle is trapped", {
     mu[2] ~ dnorm(mu[1], 1)
   })
 
-  expect_error(expect_message(modelDef <- modelDefClass$new(code), "Detected state-space"), "cycle found")
+  expect_error(expect_output(modelDef <- modelDefClass$new(code), "Detected state-space"), "cycle found")
 
   code <- quote({
     for (i in 2:5) {
@@ -2908,7 +2908,7 @@ test_that("actual cycle is trapped", {
     mu[1] ~ dnorm(mu[5], 1)
   })
 
-  expect_error(expect_message(modelDef <- modelDefClass$new(code), "Detected state-space"), "cycle found")
+  expect_error(expect_output(modelDef <- modelDefClass$new(code), "Detected state-space"), "cycle found")
 
   code <- quote({
     for (i in 2:5) {
@@ -2919,7 +2919,7 @@ test_that("actual cycle is trapped", {
     }
   })
 
-  expect_error(expect_message(modelDef <- modelDefClass$new(code), "Detected state-space"), "cycle found")
+  expect_error(expect_output(modelDef <- modelDefClass$new(code), "Detected state-space"), "cycle found")
 })
 
 
@@ -3070,12 +3070,12 @@ test_that("flexible use of indexing in models", {
   code <- quote({
     y[1:3] ~ dmnorm(z[seas], pr[1:3, 1:3])
   })
-  nimbleModel:::nimbleModelOptions(verbose = FALSE)
+  nimbleModelOptions(verbose = FALSE)
   expect_error(
     model <- nimbleModel(code, constants = list(seas = c(1, 2, 4))),
     "unable to process"
   )
-  nimbleModel:::nimbleModelOptions(verbose = TRUE)
+  nimbleModelOptions(verbose = TRUE)
 })
 
 test_that("handling duplication and full nodes with getDeps/getParents", {

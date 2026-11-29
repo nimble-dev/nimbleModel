@@ -1,7 +1,3 @@
-library(nimbleModel)
-library(testthat)
-library(nCompiler)
-
 # values(model, nodes[i], mode = "node"): the values of node i, in sorted order
 # (as for calculate_indexed), flattened. This uses getValues_one/setValues_one in each declFun.
 
@@ -91,8 +87,8 @@ test_that("compiled code can call model$getValues_indexed and model$setValues_in
   valuesCaller <- nClass(
     classname = "valuesCaller",
     Cpublic = list(
-      model = "nimbleModel:::modelBase_nClass()",
-      nodes = "nimbleModel:::instrList_nClass()",
+      model = "modelBase_nClass()",
+      nodes = "instrList_nClass()",
       get = nFunction(
         function(i = "integerScalar") {
           return(model$getValues_indexed(nodes, i))
@@ -228,10 +224,10 @@ test_that("values(nodes[i], mode = \"node\") aligns with calculate and getLogPro
 test_that("nimbleModelOptions(check_values_node_inputs = FALSE) skips check_values_node_input", {
   inputs <- make_values_node_inputs()
   m <- nimbleModel(values_node_code, data = inputs$data, inits = inputs$inits)
-  expect_error(nimbleModel:::check_values_node_input(m, "x[1:2]"), "RHS-only")
-  expect_true(nimbleModel:::check_values_node_input(m, "mu"))
+  expect_error(check_values_node_input(m, "x[1:2]"), "RHS-only")
+  expect_true(check_values_node_input(m, "mu"))
   setNimbleModelOption("check_values_node_inputs", FALSE)
   on.exit(setNimbleModelOption("check_values_node_inputs", TRUE))
-  expect_true(nimbleModel:::check_values_node_input(m, "x[1:2]"))
-  expect_true(nimbleModel:::check_values_node_input(m, "logProb_y[1:2]"))
+  expect_true(check_values_node_input(m, "x[1:2]"))
+  expect_true(check_values_node_input(m, "logProb_y[1:2]"))
 })

@@ -7,9 +7,6 @@
 # FUTURE: we have no tests for contexts. Given this code is ported from original
 # nimble, that may not be much of an issue.
 
-# quick proxy to let code run without sifting through existing getNimbleOption calls
-getNimbleOption <- function(...) FALSE
-
 # A class for the information in one for-loop.
 
 singleContextClass <- R6Class(
@@ -282,7 +279,7 @@ determineContextSize <- function(context, useContext = rep(TRUE, length(context$
 
 seqNoDecrease <- function(a, b) {
   if (a > b) {
-    messageIfVerbose("  [Warning] Detected backwards indexing in `", a, ":", b, "`. This is likely unintended and will likely not produce valid model code.")
+    nMessage("Detected backwards indexing in `", a, ":", b, "`. This is likely unintended and will likely not produce valid model code.", level = WARN)
     numeric(0)
   } else {
     a:b

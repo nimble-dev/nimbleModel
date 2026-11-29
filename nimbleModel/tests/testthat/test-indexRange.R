@@ -48,14 +48,14 @@ test_that("indexRange initialization and conversions", {
 
 test_that("matrixExpandGrid", {
   expect_identical(
-    nimbleModel:::matrixExpandGrid(list(
+    matrixExpandGrid(list(
       matrix(1:3, ncol = 1)
     )),
     matrix(1:3, ncol = 1)
   )
 
   expect_identical(
-    nimbleModel:::matrixExpandGrid(list(
+    matrixExpandGrid(list(
       matrix(1:4, ncol = 1),
       matrix(c(11:13, 21:23), ncol = 2)
     )),
@@ -70,7 +70,7 @@ test_that("matrixExpandGrid", {
   )
 
   expect_identical(
-    nimbleModel:::matrixExpandGrid(list(
+    matrixExpandGrid(list(
       matrix(c(105:109, 115:119),
         ncol = 2
       ),
@@ -91,7 +91,7 @@ test_that("matrixExpandGrid", {
 })
 
 test_that("crossIndexRanges", {
-  result <- nimbleModel:::crossIndexRanges(
+  result <- crossIndexRanges(
     list(
       newIndexRange(quote(1:3)),
       newIndexRange(c(1, 3)),
@@ -114,14 +114,14 @@ test_that("indexRangeMatrixListsToMatrix", {
   matList2 <- indexRangeMatrixListClass$new(lapply(c(1, 1, 3, 3), as.matrix))
 
   expect_error(
-    nimbleModel:::indexRangeMatrixListsToMatrix(list(
+    indexRangeMatrixListsToMatrix(list(
       matList1,
       indexRangeMatrixListClass$new(lapply(c(1, 1, 3), as.matrix))
     )),
     "Inconsistent number of elements"
   )
 
-  result <- nimbleModel:::indexRangeMatrixListsToMatrix(list(
+  result <- indexRangeMatrixListsToMatrix(list(
     matList1,
     matList2
   ))
@@ -134,7 +134,7 @@ test_that("indexRangeMatrixListsToMatrix", {
   expect_equal(result, expected)
   expect_identical(result$values, expected$values)
 
-  result <- nimbleModel:::indexRangeMatrixListsToMatrix(list(
+  result <- indexRangeMatrixListsToMatrix(list(
     matList1,
     newIndexRange(quote(1:4))
   ))
@@ -147,7 +147,7 @@ test_that("indexRangeMatrixListsToMatrix", {
   expect_equal(result, expected)
   expect_identical(result$values, expected$values)
 
-  result <- nimbleModel:::indexRangeMatrixListsToMatrix(list(
+  result <- indexRangeMatrixListsToMatrix(list(
     indexRangeMatrixListClass$new(lapply(c(2, 1, NA), as.matrix)),
     indexRangeMatrixListClass$new(list(
       matrix(c(3, 4)),

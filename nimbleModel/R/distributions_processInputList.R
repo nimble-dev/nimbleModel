@@ -33,7 +33,7 @@ distributionsClass <- setRefClass(
         # namesExprList[dupl] <<- NULL
         # translations[dupl] <<- NULL
         nmsDuplicated <- paste0(nms[dupl], collapse = ", ")
-        messageIfVerbose("  [Note] Overwriting the following user-supplied distributions: ", nmsDuplicated, ".")
+        nMessage("Overwriting the following user-supplied distributions: ", nmsDuplicated, ".", level = INFO)
       }
       for (i in seq_along(dil)) distObjectsNew[[i]] <- distClass(dil[[i]], nms[i])
       names(distObjectsNew) <- nms
@@ -209,7 +209,7 @@ distClass <- setRefClass(
       }
       allNames <- unlist(lapply(parsedArgList, function(pa) as.character(pa[[2]])))
       if ("x" %in% allNames) {
-        messageIfVerbose("  [Note] Found 'x' in `types`, changing to 'value' in distribution `", BUGSdistName, "`.")
+        nMessage("Found 'x' in `types`, changing to 'value' in distribution `", BUGSdistName, "`.", level = INFO)
         allNames[which("x" == allNames)] <- "value"
       }
       declExprs <- lapply(parsedArgList, function(pa) pa[[3]])
@@ -285,11 +285,11 @@ checkDistributionFunctions <- function(distributionInput, userEnv) {
   simulateName <- sub("^d", "r", densityName)
   nofun <- FALSE
   if (exists(densityName, where = userEnv)) {
-    rcf <- get(densityName, pos = userEnv)
-    if (!is.rcf(rcf)) {
+    dfun <- get(densityName, pos = userEnv)
+    if (!inherits(dfun, "nFunction")) {
       nofun <- TRUE
-    } else if (environment(rcf)$nfMethodRCobject$returnType != quote(double()) &&
-      environment(rcf)$nfMethodRCobject$returnType != quote(double(0))) {
+    } else if (environment(dfun)$nfMethodRCobject$returnType != quote(double()) &&
+      environment(dfun)$nfMethodRCobject$returnType != quote(double(0))) {
       stop(
         "density function for `", densityName,
         "` has invalid or missing `returnType`, which must be `double(0)` (or equivalently `double()`)."
@@ -311,10 +311,10 @@ checkDistributionFunctions <- function(distributionInput, userEnv) {
       )
     }
   }
-  if (!exists(simulateName, where = userEnv) || !is.rcf(get(simulateName, pos = userEnv))) {
-    messageIfVerbose(
-      "  [Warning] Random generation function for `", densityName,
-      "` is not available. NIMBLE is generating a placeholder function, `", simulateName, "`, that will invoke an error if an algorithm needs to simulate from this distribution. Some algorithms (such as random-walk Metropolis MCMC sampling) will work without the ability to simulate from the distribution.  If simulation is needed, provide a nimbleFunction (with no setup code) to do it."
+  if (!exists(simulateName, where = userEnv) || !inherits(get(simulateName, pos = userEnv), "nFunction")) {
+    nMessage(
+      "Random generation function for `", densityName, "` is not available. NIMBLE is generating a placeholder function, `", simulateName, "`, that will invoke an error if an algorithm needs to simulate from this distribution. Some algorithms (such as random-walk Metropolis MCMC sampling) will work without the ability to simulate from the distribution.  If simulation is needed, provide a nimbleFunction (with no setup code) to do it.",
+      level = WARN
     )
     rargInfo <- environment(get(densityName, pos = userEnv))$nfMethodRCobject$argInfo
     returnType <- safeDeparse(unlist(rargInfo[[1]]), warn = TRUE)
@@ -375,16 +375,17 @@ checkDistributionFunctions <- function(distributionInput, userEnv) {
   rargs <- rargs[-1]
 
   if (!identical(dargs, rargs)) {
-    messageIfVerbose(
-      "  [Warning] checkDistributionFunctions: parameter arguments not the same amongst density and simulation functions for `", densityName,
-      "`. Continuing anyway based on arguments to the density function; algorithms using the simulation function are unlikely to function properly."
+    nMessage(
+      "`checkDistributionFunctions`: parameter arguments not the same amongst density and simulation functions for `", densityName,
+      "`. Continuing anyway based on arguments to the density function; algorithms using the simulation function are unlikely to function properly.",
+      level = WARN
     )
   }
   if (!is.null(distributionInput) && is.list(distributionInput) && exists("pqAvail", distributionInput, inherits = FALSE) &&
     distributionInput$pqAvail) {
     cdfName <- sub("^d", "p", densityName)
     quantileName <- sub("^d", "q", densityName)
-    if (!is.rcf(get(cdfName, pos = userEnv)) || !is.rcf(get(quantileName, pos = userEnv))) {
+    if (!inherits(get(cdfName, pos = userEnv), "nFunction") || !inherits(get(quantileName, pos = userEnv), "nFunction")) {
       stop(
         "either distribution (CDF) or quantile (inverse CDF) functions for `", densityName,
         "` are not available.  If needed, they must be nimbleFunction (with no setup code)."
@@ -466,8 +467,8 @@ prepareDistributionInput <- function(densityName, userEnv) {
   cdfName <- sub("^d", "p", densityName)
   quantileName <- sub("^d", "q", densityName)
   out$pqAvail <- exists(cdfName, where = userEnv) && exists(quantileName, where = userEnv) &&
-    is.rcf(get(cdfName, pos = userEnv)) &&
-    is.rcf(get(quantileName, pos = userEnv))
+    inherits(get(cdfName, pos = userEnv), "nFunction") &&
+    inherits(get(quantileName, pos = userEnv), "nFunction")
 
   # check consistent types
   if (out$pqAvail) {
@@ -633,7 +634,7 @@ registerDistributions <- function(distributionsInput, userEnv = parent.frame(), 
     if (length(dupl)) {
       distributionsInput[dupl] <- NULL
       duplTogether <- paste0(dupl, collapse = ", ")
-      messageIfVerbose("  [Warning] Ignoring the following user-supplied distributions as they have the same names as default NIMBLE distributions: `", duplTogether, "`. Please rename to avoid the conflict.")
+      nMessage("Ignoring the following user-supplied distributions as they have the same names as default NIMBLE distributions: `", duplTogether, "`. Please rename to avoid the conflict.", level = WARN)
     }
 
     if (is.list(distributionsInput)) {
@@ -645,10 +646,10 @@ registerDistributions <- function(distributionsInput, userEnv = parent.frame(), 
       names(distributionsInput) <- nms
     }
 
-    if (exists("distributions", nimbleUserNamespace, inherits = FALSE)) {
-      nimbleUserNamespace$distributions$add(distributionsInput)
+    if (exists("distributions", nimbleModelUserNamespace, inherits = FALSE)) {
+      nimbleModelUserNamespace$distributions$add(distributionsInput)
     } else {
-      nimbleUserNamespace$distributions <- distributionsClass(distributionsInput)
+      nimbleModelUserNamespace$distributions <- distributionsClass(distributionsInput)
     }
     virtualNodeFunctionDefinitions <- ndf_createVirtualNodeFunctionDefinitionsList(userAdded = TRUE)
     createNamedObjectsFromList(virtualNodeFunctionDefinitions, envir = .GlobalEnv)
@@ -668,26 +669,26 @@ registerDistributions <- function(distributionsInput, userEnv = parent.frame(), 
 #' @author Christopher Paciorek
 #' @export
 deregisterDistributions <- function(distributionsNames) {
-  if (!exists("distributions", nimbleUserNamespace, inherits = FALSE)) {
-    warning("deregisterDistributions: No user-supplied distributions are registered.")
+  if (!exists("distributions", nimbleModelUserNamespace, inherits = FALSE)) {
+    nMessage("deregisterDistributions: No user-supplied distributions are registered.", level = WARN)
   }
   matched <- distributionsNames %in% getAllDistributionsInfo("namesVector", userOnly = TRUE)
   if (sum(matched)) {
     distsMatched <- paste0(distributionsNames[matched], collapse = ", ")
-    messageIfVerbose("  [Note] Deregistering `", distsMatched, "` from user-registered distributions.")
+    nMessage("Deregistering `", distsMatched, "` from user-registered distributions.", level = INFO)
   }
   if (sum(!matched)) {
     for (nm in distributionsNames[!matched]) {
-      warning("deregisterDistributions: Cannot deregister `", nm, "`, as it is not registered as a user-defined distribution.")
+      nMessage("deregisterDistributions: Cannot deregister `", nm, "`, as it is not registered as a user-defined distribution.", level = WARN)
     }
   }
 
   distributionsNames <- distributionsNames[matched]
   if (length(distributionsNames)) {
-    if (sum(!nimbleUserNamespace$distributions$namesVector %in% distributionsNames)) {
-      sapply(distributionsNames, function(x) nimbleUserNamespace$distributions$remove(x))
+    if (sum(!nimbleModelUserNamespace$distributions$namesVector %in% distributionsNames)) {
+      sapply(distributionsNames, function(x) nimbleModelUserNamespace$distributions$remove(x))
     } else { # all distributions to be removed
-      rm(distributions, envir = nimbleUserNamespace)
+      rm(distributions, envir = nimbleModelUserNamespace)
     }
   }
   invisible(NULL)
@@ -707,18 +708,18 @@ getDistributionList <- function(dists) {
   }
   missingDists <- dists[!boolNative]
   allFound <- FALSE
-  if (exists("distributions", nimbleUserNamespace, inherits = FALSE)) {
-    if (all(missingDists %in% nimbleUserNamespace$distributions$namesVector)) {
+  if (exists("distributions", nimbleModelUserNamespace, inherits = FALSE)) {
+    if (all(missingDists %in% nimbleModelUserNamespace$distributions$namesVector)) {
       allFound <- TRUE
     }
   }
   if (allFound) {
     ans <- vector("list", length(dists))
     ans[boolNative] <- distributions[dists[boolNative]]
-    ans[!boolNative] <- nimbleUserNamespace$distributions[missingDists]
+    ans[!boolNative] <- nimbleModelUserNamespace$distributions[missingDists]
     return(ans)
   }
-  notFound <- missingDists[!(missingDists %in% nimbleUserNamespace$distributions$namesVector)]
+  notFound <- missingDists[!(missingDists %in% nimbleModelUserNamespace$distributions$namesVector)]
   stop("distributions named `", paste(notFound, sep = ",", collapse = ","), "` could not be found.")
 }
 
@@ -729,7 +730,7 @@ getDistributionList <- function(dists) {
 #' Give information about each distribution
 #'
 #' @name distributionInfo
-#' @aliases isUserDefined pqDefined getType getParamNames getDistributionInfo
+#' @aliases isUserDefined pqDefined getParamNames getDistributionInfo
 #'
 #' @param dist a character vector of length one, giving the name of the distribution (as used in model code), e.g. \code{'dnorm'}
 #'
@@ -755,8 +756,6 @@ getDistributionList <- function(dists) {
 #'
 #' \code{getDimension} provides the dimension of the value and/or parameters of a distribution. The return value is a numeric vector with an element for each parameter/value requested.
 #'
-#' \code{getType} provides the type (numeric, logical, integer) of the value and/or parameters of a distribution. The return value is a character vector with an element for each parameter/value requested. At present, all quantities are stored as numeric (double) values, so this function is of little practical use but could be exploited in the future.
-#'
 #' \code{getParamNames} provides the value and/or parameter names of a distribution.
 #'
 #' @examples
@@ -777,12 +776,6 @@ getDistributionList <- function(dists) {
 #' getDimension("dcat", includeParams = TRUE)
 #' getDimension("dwish", includeParams = TRUE)
 #'
-#' getType("dnorm")
-#' getType("dnorm", includeParams = TRUE)
-#' getType("dnorm", c("var", "sd"))
-#' getType("dcat", includeParams = TRUE)
-#' getType("dwish", includeParams = TRUE)
-#'
 #' getParamNames("dnorm", includeValue = FALSE)
 #' getParamNames("dmnorm")
 #'
@@ -799,28 +792,28 @@ getDistributionInfo <- function(dist) {
     return(ans)
   }
   #    if(dist %in% distributions$namesVector) return(distributions[[dist]])
-  ans <- nimbleUserNamespace$distributions[[dist]]
+  ans <- nimbleModelUserNamespace$distributions[[dist]]
   if (!is.null(ans)) {
     return(ans)
   }
-  # if(exists('distributions', nimbleUserNamespace, inherits = FALSE) && dist %in% nimbleUserNamespace$distributions$namesVector)
-  #    return(nimbleUserNamespace$distributions[[dist]])
+  # if(exists('distributions', nimbleModelUserNamespace, inherits = FALSE) && dist %in% nimbleModelUserNamespace$distributions$namesVector)
+  #    return(nimbleModelUserNamespace$distributions[[dist]])
   stop("`", dist, "` is not a distribution provided by NIMBLE or supplied by the user.")
 }
 
 getAllDistributionsInfo <- function(kind, nimbleOnly = FALSE, userOnly = FALSE) {
   if (kind %in% c("namesVector", "namesExprList", "translations")) {
     if (userOnly) out <- NULL else out <- get(kind, distributions)
-    if (!nimbleOnly && exists("distributions", nimbleUserNamespace, inherits = FALSE)) {
-      out <- c(out, get(kind, nimbleUserNamespace$distributions))
+    if (!nimbleOnly && exists("distributions", nimbleModelUserNamespace, inherits = FALSE)) {
+      out <- c(out, get(kind, nimbleModelUserNamespace$distributions))
     }
     return(out)
   }
 
   if (kind %in% c("pqAvail", "discrete")) {
     if (userOnly) out <- NULL else out <- sapply(distributions$distObjects, "[[", kind)
-    if (!nimbleOnly && exists("distributions", nimbleUserNamespace, inherits = FALSE)) {
-      out <- c(out, sapply(nimbleUserNamespace$distributions$distObjects, "[[", kind))
+    if (!nimbleOnly && exists("distributions", nimbleModelUserNamespace, inherits = FALSE)) {
+      out <- c(out, sapply(nimbleModelUserNamespace$distributions$distObjects, "[[", kind))
     }
     return(out)
   }
@@ -832,9 +825,9 @@ evalInDistsMatchCallEnv <- function(expr) {
   if (dist %in% distributions$namesVector) {
     return(eval(expr, distributions$matchCallEnv))
   }
-  if (exists("distributions", nimbleUserNamespace, inherits = FALSE) &&
-    dist %in% nimbleUserNamespace$distributions$namesVector) {
-    return(eval(expr, nimbleUserNamespace$distributions$matchCallEnv))
+  if (exists("distributions", nimbleModelUserNamespace, inherits = FALSE) &&
+    dist %in% nimbleModelUserNamespace$distributions$namesVector) {
+    return(eval(expr, nimbleModelUserNamespace$distributions$matchCallEnv))
   }
   stop("`", dist, "` is not a distribution provided by NIMBLE or supplied by the user.")
 }
@@ -875,7 +868,7 @@ isUserDefined <- function(dist) {
   if (length(dist) > 1 || !inherits(dist, "character")) {
     stop("`dist` should be a character vector of length 1.")
   }
-  if (exists("distributions", nimbleUserNamespace, inherits = FALSE) &&
+  if (exists("distributions", nimbleModelUserNamespace, inherits = FALSE) &&
     dist %in% getAllDistributionsInfo("namesVector", userOnly = TRUE)) {
     return(TRUE)
   } else {
@@ -936,7 +929,7 @@ getDimension <- function(dist, params = NULL, valueOnly = is.null(params) &&
   }
   notFound <- which(!params %in% getParamNames(dist))
   if (length(notFound)) {
-    if ("x" %in% params[notFound]) messageIfVerbose("  [Warning] getDimension: use `value` instead of `x`.")
+    if ("x" %in% params[notFound]) nMessage("`getDimension`: use `value` instead of `x`.", level = WARN)
     stop("these parameter names not found: `", params[notFound], "`.")
   }
   out <- sapply(params, function(p) distInfo$types[[p]]$nDim)
@@ -971,59 +964,14 @@ getParamID <- function(dist, params = NULL, valueOnly = is.null(params) &&
   }
   notFound <- which(!params %in% getParamNames(dist))
   if (length(notFound)) {
-    if ("x" %in% params[notFound]) messageIfVerbose("  [Warning] getParamID: use `value` instead of `x`.")
+    if ("x" %in% params[notFound]) nMessage("`getParamID`: use `value` instead of `x`.", level = WARN)
     stop("these parameter names not found: `", params[notFound], "`.")
   }
   out <- distInfo$paramIDs[params]
   return(out)
 }
 
-# This is taken from nimble's distribution system.
-# It is worth revisiting whether this is needed as is.
-# In nimble it is used only a few places, none of which
-# seem immediately necessary. One option would be to
-# modify this to return the list with the scalar type
-# *and* the nDim, which is right there but is not returned
-# by this function.
-#' @rdname distributionInfo
-#' @export
-getType <- function(dist, params = NULL, valueOnly = is.null(params) &&
-                      !includeParams, includeParams = !is.null(params)) {
-  if (length(dist) == 1 && is.na(dist)) {
-    return(NA)
-  }
-  if (length(dist) > 1 || !inherits(dist, "character")) {
-    stop("`dist` should be a character vector of length 1.")
-  }
-  distInfo <- getDistributionInfo(dist)
-
-  if (!includeParams && !valueOnly) {
-    stop("no parameters or value requested.")
-  }
-  if (valueOnly && (!is.null(params) || includeParams)) {
-    stop("`valueOnly` cannot be TRUE if parameters also requested.")
-  }
-  if (!includeParams && !is.null(params)) {
-    stop("`params` is not `NULL` but `includeParams` is `FALSE`.")
-  }
-  if (valueOnly) {
-    params <- "value"
-  } else {
-    if (includeParams && is.null(params)) {
-      params <- getParamNames(dist, includeValue = TRUE)
-    }
-  }
-  notFound <- which(!params %in% getParamNames(dist))
-  if (length(notFound)) {
-    if ("x" %in% params[notFound]) messageIfVerbose("  [Warning] getParamID: use `value` instead of `x`.")
-    stop("these parameter names not found: `", params[notFound], "`.")
-  }
-  out <- sapply(params, function(p) distInfo$types[[p]]$type)
-  return(out)
-}
-
 # perhaps have args to allow only reqdArgs or only altParams?
-
 #' @rdname distributionInfo
 #' @export
 getParamNames <- function(dist, includeValue = TRUE) {

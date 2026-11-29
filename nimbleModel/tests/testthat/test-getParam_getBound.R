@@ -1,6 +1,3 @@
-library(nimbleModel)
-library(testthat)
-
 test_that("basic getParam and getBound works from full interface", {
   # Multivariate distributions are tested below.
   code <- quote({
@@ -22,7 +19,7 @@ test_that("basic getParam and getBound works from full interface", {
   inits <- list(mu = mu, sd = sd, v = mu + 2.2)
   mclass <- nimbleModel(code, data = data, inits = inits, returnClass = TRUE)
   m <- mclass$new()
-  cmclass <- nCompiler::nCompile(mclass)
+  cmclass <- nCompile(mclass)
   cm <- cmclass$new()
   m$calculate()
   cm$calculate()
@@ -85,7 +82,7 @@ test_that("getParam, calculate and simulate work for multivariate distributions"
   )
   mclass <- nimbleModel(code, inits = inits, returnClass = TRUE)
   m <- mclass$new()
-  cmclass <- nCompiler::nCompile(mclass)
+  cmclass <- nCompile(mclass)
   cm <- cmclass$new()
   for (v in names(inits)) cm[[v]] <- inits[[v]]
 
@@ -93,7 +90,7 @@ test_that("getParam, calculate and simulate work for multivariate distributions"
   expect_equal(cm$calculate(), r_lp)
   expect_equal(
     m$calculate("x1"),
-    nCompiler::dmnorm_chol(1:3, mu, chol(P), prec_param = 1, log = TRUE)
+    dmnorm_chol(1:3, mu, chol(P), prec_param = 1, log = TRUE)
   )
   expect_equal(m$calculate("k"), log(.3))
 

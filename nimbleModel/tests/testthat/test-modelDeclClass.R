@@ -37,7 +37,7 @@ test_that("getSymbolicParentNodes works", {
       quote(foo(a, x[i] * y[i + 1] + w)),
       constNames = list(),
       indexNames = list(quote(i)),
-      nimbleFunctionNames = list(quote(foo)),
+      nCompilerFunctionNames = list(quote(foo)),
       addDistNames = FALSE
     ),
     list(

@@ -95,6 +95,7 @@ nimCopy_set <- function(target, isMV, vr, row, v) {
 }
 
 # All variables of a model or modelValues object, for nimCopy with nodes missing.
+#' @export
 nimCopy_allVars <- function(source, logProb = FALSE, logProbOnly = FALSE) {
   vars <- if (inherits(source, "modelValues")) {
     modelValues_varNames(source)

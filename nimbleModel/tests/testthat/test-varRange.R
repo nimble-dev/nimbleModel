@@ -16,7 +16,7 @@ test_that("varRangeClass", {
   expr <- quote(x[2])
   xVar1 <- varRangeClass$new(deparse(expr))
   xVar2 <- varRangeClass$new(list(newIndexRange(expr[[3]])), varName = as.name(expr[[2]]))
-  expect_true(nimbleModel:::varRange_isEqual(xVar1, xVar2))
+  expect_true(varRange_isEqual(xVar1, xVar2))
   expect_identical(
     sapply(xVar1$indexRanges, function(x) class(x)[1]),
     "indexRangeScalarClass"
@@ -28,7 +28,7 @@ test_that("varRangeClass", {
   expr <- quote(x[2:4])
   xVar1 <- varRangeClass$new(deparse(expr))
   xVar2 <- varRangeClass$new(list(newIndexRange(expr[[3]])), varName = as.name(expr[[2]]))
-  expect_true(nimbleModel:::varRange_isEqual(xVar1, xVar2))
+  expect_true(varRange_isEqual(xVar1, xVar2))
   expect_identical(
     sapply(xVar1$indexRanges, function(x) class(x)[1]),
     "indexRangeSequenceClass"
@@ -40,7 +40,7 @@ test_that("varRangeClass", {
   expr <- quote(x[c(2, 3, 5)])
   xVar1 <- varRangeClass$new(deparse(expr))
   xVar2 <- varRangeClass$new(list(newIndexRange(expr[[3]])), varName = as.name(expr[[2]]))
-  expect_true(nimbleModel:::varRange_isEqual(xVar1, xVar2))
+  expect_true(varRange_isEqual(xVar1, xVar2))
   expect_identical(
     sapply(xVar1$indexRanges, function(x) class(x)[1]),
     "indexRangeMatrixClass"
@@ -62,7 +62,7 @@ test_that("varRangeClass", {
   xVar2 <- varRangeClass$new(list(newIndexRange(expr[[3]]), newIndexRange(expr[[4]])),
     varName = as.name(expr[[2]])
   )
-  expect_true(nimbleModel:::varRange_isEqual(xVar1, xVar2))
+  expect_true(varRange_isEqual(xVar1, xVar2))
   expect_identical(
     sapply(xVar1$indexRanges, function(x) class(x)[1]),
     rep("indexRangeSequenceClass", 2)
@@ -76,7 +76,7 @@ test_that("varRangeClass", {
   xVar2 <- varRangeClass$new(list(newIndexRange(expr[[3]]), newIndexRange(expr[[4]])),
     varName = as.name(expr[[2]])
   )
-  expect_true(nimbleModel:::varRange_isEqual(xVar1, xVar2))
+  expect_true(varRange_isEqual(xVar1, xVar2))
   expect_identical(
     sapply(xVar1$indexRanges, function(x) class(x)[1]),
     rep("indexRangeMatrixClass", 2)
@@ -302,7 +302,7 @@ test_that("varRange_isEqual", {
     newIndexRange(quote(1:3)),
     newIndexRange(quote(3:5))
   ), rangeToIndexSlot = list(2, 3, 1), varName = "y")
-  expect_true(nimbleModel:::varRange_isEqual(vr1, vr2))
+  expect_true(varRange_isEqual(vr1, vr2))
 
   vr1 <- varRangeClass$new(list(
     newIndexRange(quote(3:5)),
@@ -314,7 +314,7 @@ test_that("varRange_isEqual", {
     newIndexRange(quote(1:3)),
     newIndexRange(quote(3:5))
   ), rangeToIndexSlot = list(2, 3, 1), varName = "y")
-  expect_true(nimbleModel:::varRange_isEqual(vr1, vr2))
+  expect_true(varRange_isEqual(vr1, vr2))
 
   vr1 <- varRangeClass$new(list(
     newIndexRange(quote(c(2, 4, 5))),
@@ -326,7 +326,7 @@ test_that("varRange_isEqual", {
     newIndexRange(quote(c(2, 5, 4))),
     newIndexRange(quote(3:5))
   ), rangeToIndexSlot = list(c(4, 2), 1, 3), varName = "y")
-  expect_true(nimbleModel:::varRange_isEqual(vr1, vr2))
+  expect_true(varRange_isEqual(vr1, vr2))
 
   vr1 <- varRangeClass$new(list(
     newIndexRange(quote(c(2, 4, 5))),
@@ -338,5 +338,5 @@ test_that("varRange_isEqual", {
     newIndexRange(quote(c(2, 5, 4))),
     newIndexRange(quote(3:5))
   ), rangeToIndexSlot = list(c(2, 4), 1, 3), varName = "y")
-  expect_false(nimbleModel:::varRange_isEqual(vr1, vr2))
+  expect_false(varRange_isEqual(vr1, vr2))
 })

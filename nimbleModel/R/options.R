@@ -1,3 +1,6 @@
+nimbleModelUserNamespace <- as.environment(list(sessionSpecificDll = NULL))
+# This is constructed as given instead of with simply "new.env()" because "new.env()" here fails with: Error in as.environment(pos) : using 'as.environment(NULL)' is defunct when testing package loading during INSTALL.
+
 .nimbleModelOptions <- as.environment(
   list(
     allowDynamicIndexing = TRUE,
@@ -13,7 +16,8 @@
     verbose = TRUE,
     getDependenciesIncludesPredictiveNodes = TRUE, ## may be toggled off during MCMC sampler building
     includeUnneededLatents = FALSE,
-    check_values_node_inputs = TRUE # FALSE skips check_values_node_input (RHS-only and logProb checks for values node mode)
+    check_values_node_inputs = TRUE, # FALSE skips check_values_node_input (RHS-only and logProb checks for values node mode),
+    useSafeDeparse = TRUE
   )
 )
 
@@ -24,10 +28,10 @@ setNimbleModelOption <- function(name, value) {
   invisible(value)
 }
 
-#' Get NIMBLE Option
+#' Get nimbleModel Option
 #'
 #' Allow the user to get the value of a global _option_
-#' that affects the way in which NIMBLE operates
+#' that affects the way in which nimbleModel operates
 #'
 #' @param x a character string holding an option name
 #' @author Christopher Paciorek
@@ -39,10 +43,10 @@ getNimbleModelOption <- function(x) {
   get(x, envir = .nimbleModelOptions)
 }
 
-#' NIMBLE Options Settings
+#' nimbleModel Options Settings
 #'
 #' Allow the user to set and examine a variety of global _options_
-#' that affect the way in which NIMBLE operates. Call \code{nimbleModelOptions()}
+#' that affect the way in which nimbleModel operates. Call \code{nimbleModelOptions()}
 #' with no arguments to see a list of available opions.
 #'
 #' @param ... any options to be defined as one or more \code{name = value} pairs
@@ -105,7 +109,7 @@ nimbleModelOptions <- function(...) {
   }
 }
 
-#' Temporarily set some NIMBLE options.
+#' Temporarily set some nimbleModel options.
 #'
 #' @param options a list of options suitable for \code{nimbleModelOptions}.
 #' @param expr an expression or statement to evaluate.

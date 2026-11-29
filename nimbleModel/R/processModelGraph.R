@@ -249,7 +249,7 @@ traverseGraph <- function(streamRules, declRules,
   # A single varRange can have elements that don't share a sortID when converted to calcRange representation,
   # so we can't sort varRanges.
   if (.sort && !nodesAsChars) {
-    warning("`.sort=TRUE` is provided only for back compatibility and requires the use of character representations of nodes")
+    nMessage("`.sort=TRUE` is provided only for back compatibility and requires the use of character representations of nodes", level = WARN)
   }
 
   if (inherits(nodes, "varRangeClass")) nodes <- list(nodes) # We use `lapply` on 'nodes' later.
@@ -314,8 +314,8 @@ traverseGraph <- function(streamRules, declRules,
         return(unlist(lapply(results, \(x) x$toNodeChars())))
       }
     } else {
-      if (returnScalarComponents) { # TODO: put into new messaging system
-        warning("one must request result as characters via `nodesAsChars` in order to use `returnScalarComponents`")
+      if (returnScalarComponents) {
+        nMessage("one must request result as characters via `nodesAsChars` in order to use `returnScalarComponents`", level = WARN)
       }
     }
   }

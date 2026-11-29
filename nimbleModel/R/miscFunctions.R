@@ -1,5 +1,6 @@
 # This needs to be sourced after `nimbleFunction` is defined, so can't be done in `distributions_inputList.R`.
-calc_dmnormAltParams <- nCompiler::nFunction(
+#' @export
+calc_dmnormAltParams <- nFunction(
   name = "calc_dmnormAltParams",
   fun = function(cholesky = double(2), prec_param = double(), return_prec = double()) {
     if (prec_param == return_prec) {
@@ -16,7 +17,8 @@ calc_dmnormAltParams <- nCompiler::nFunction(
   }
 )
 
-calc_dwishAltParams <- nCompiler::nFunction(
+#' @export
+calc_dwishAltParams <- nFunction(
   name = "calc_dwishAltParams",
   fun = function(cholesky = double(2), scale_param = double(), return_scale = double()) {
     if (scale_param == return_scale) {

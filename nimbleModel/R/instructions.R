@@ -248,6 +248,7 @@ makeInstrList <- function(model, input, includeData = TRUE, use_vec = FALSE) {
 # The instrList for all nodes of a model, as used by model$calculate() etc. with no nodes.
 # Whole variables keep the input compact (no expansion to node names), and makeInstrList
 # drops RHS-only variables. nimble2 uses this as setup code for compiled calls with no nodes.
+#' @export
 makeAllNodesInstrList <- function(model, includeData = TRUE) {
   makeInstrList(model, model$getVarNames(), includeData = includeData)
 }
@@ -369,7 +370,7 @@ instr_nClass <- nClass(
     nDim = "integerScalar",
     dims = "integerVector",
     slots = "integerVector",
-    values = "nCompiler:::nList(integerVector())",
+    values = "nList(integerVector())",
     instr_type = "integerScalar",
     sortID = "integerVector",
     declID = "integerScalar",
@@ -388,13 +389,14 @@ instr_nClass <- nClass(
     interface = "full",
     createFromR = TRUE,
     exportName = "instr_nClass_new",
-    needed_units = list("nCompiler:::nList(integerVector())"),
+    needed_units = list("nList(integerVector())"),
     packageNames = c(uncompiled = "instr_nClass_R", compiled = "instr_nClass")
   )
 )
 
 # An ordered list of instructions, with the offset of each instruction's first step
 # within the whole list. Filled from an `RinstrList` (see `make_RinstrList`).
+#' @export
 instrList_nClass <- nClass(
   classname = "instrList_nClass",
   Cpublic = list(

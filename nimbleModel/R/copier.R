@@ -16,18 +16,18 @@
 
 
 #' @export
-copier_nClass <- nCompiler::nClass(
+copier_nClass <- nClass(
   classname = "copier_nClass",
   Cpublic = list(
     varName = "string",
-    indsList = "nCompiler:::nList(integerVector())"
+    indsList = "nList(integerVector())"
   ),
   predefined = quote(system.file(file.path("include", "nimbleModel", "predef"), package = "nimbleModel") |> file.path("copier_nClass")),
   compileInfo = list(
     interface = "full",
     createFromR = TRUE,
     exportName = "copier_nClass_new",
-    needed_units = list("nCompiler:::nList(integerVector())"),
+    needed_units = list("nList(integerVector())"),
     packageNames = c(uncompiled = "copier_nClass_R", compiled = "copier_nClass"),
     nClass_inherit = list("copier_nC_base"),
     depends = "nimbleModel",
@@ -36,7 +36,7 @@ copier_nClass <- nCompiler::nClass(
 )
 
 #' @export
-multiCopier_nClass <- nCompiler::nClass(
+multiCopier_nClass <- nClass(
   classname = "multiCopier_nClass",
   Rpublic = list(
     initialize = function(...) {
@@ -45,14 +45,14 @@ multiCopier_nClass <- nCompiler::nClass(
     }
   ),
   Cpublic = list(
-    copiers = "nCompiler:::nList(copier_nClass())",
+    copiers = "nList(copier_nClass())",
     init = nFunction(
       name = "init",
       function(model) {
         cat("need uncompiled multiCopier init() implementation.")
       },
       compileInfo = list(
-        C_fun = function(model = "nimbleModel:::modelBase_nClass()") {
+        C_fun = function(model = "modelBase_nClass()") {
           cppLiteral("multiCopier_model_nC_base::init(this->copiers, model)")
         }
       )
@@ -117,7 +117,7 @@ multiCopier_nClass <- nCompiler::nClass(
     interface = "full",
     createFromR = TRUE,
     exportName = "multiCopier_nClass_new",
-    needed_units = list("nCompiler:::nList(copier_nClass())", "modelBase_nClass()"),
+    needed_units = list("nList(copier_nClass())", "modelBase_nClass()"),
     packageNames = c(uncompiled = "multiCopier_nClass_R", compiled = "multiCopier_nClass"),
     nClass_inherit = list("multiCopier_model_nC_base"),
     depends = "nimbleModel",
@@ -137,7 +137,7 @@ multiCopier_getOrSetValues_LAT <- function(...) {
 }
 
 #' @export
-multiCopierMV_nClass <- nCompiler::nClass(
+multiCopierMV_nClass <- nClass(
   classname = "multiCopierMV_nClass",
   Rpublic = list(
     initialize = function(...) {
@@ -146,14 +146,14 @@ multiCopierMV_nClass <- nCompiler::nClass(
     }
   ),
   Cpublic = list(
-    copiers = "nCompiler:::nList(copier_nClass())",
+    copiers = "nList(copier_nClass())",
     init = nFunction(
       name = "init",
       function(modelValues) {
         cat("need uncompiled multiCopierMV init() implementation.")
       },
       compileInfo = list(
-        C_fun = function(modelValues = "nimbleModel:::modelValuesBase_nClass()") {
+        C_fun = function(modelValues = "modelValuesBase_nClass()") {
           cppLiteral("multiCopier_modelValues_nC_base::init(this->copiers, modelValues)")
         }
       )
@@ -207,7 +207,7 @@ multiCopierMV_nClass <- nCompiler::nClass(
     interface = "full",
     createFromR = TRUE,
     exportName = "multiCopierMV_nClass_new",
-    needed_units = list("nCompiler:::nList(copier_nClass())", "modelValuesBase_nClass()"),
+    needed_units = list("nList(copier_nClass())", "modelValuesBase_nClass()"),
     packageNames = c(uncompiled = "multiCopierMV_nClass_R", compiled = "multiCopierMV_nClass"),
     nClass_inherit = list("multiCopier_modelValues_nC_base"),
     depends = "nimbleModel",
@@ -249,8 +249,8 @@ makeMultiCopier <- function(source, nodes,
   }
   attr(multiCopier, "NCgenerator") <-
     switch(sourceType,
-      model = quote(nimbleModel:::multiCopier_nClass),
-      modelValues = quote(nimbleModel:::multiCopierMV_nClass)
+      model = quote(multiCopier_nClass),
+      modelValues = quote(multiCopierMV_nClass)
     )
   multiCopier
 }

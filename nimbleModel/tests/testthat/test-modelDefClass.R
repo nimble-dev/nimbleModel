@@ -268,7 +268,7 @@ test_that("handling dimensions if not specified", {
   modelDef <- modelDefClass$new(modelCode, dimensions = list(mu = 5))
   expect_identical(modelDef$varInfo$mu$maxs, 5)
 
-  expect_message(
+  expect_output(
     modelDef <- modelDefClass$new(modelCode,
       dimensions = list(mu = 3),
       inits = list(mu = rnorm(5))

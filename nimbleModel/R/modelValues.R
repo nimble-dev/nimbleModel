@@ -1,6 +1,6 @@
 # Initial rough drafting of modelValues
-
-modelValuesBase_nClass <- nCompiler::nClass(
+#' @export
+modelValuesBase_nClass <- nClass(
   classname = "modelValues",
   Rpublic = list(
     initialize = function(...) {
@@ -20,7 +20,7 @@ modelValuesBase_nClass <- nCompiler::nClass(
   Cpublic = list(
     dot_sizeList = "RcppList",
     dot_current_nRow = "integerScalar",
-    MVBase_nC = nCompiler::nFunction(
+    MVBase_nC = nFunction(
       function() {
         self$dot_current_nRow <<- 0
         self$dot_sizeList <<- list()
@@ -37,20 +37,20 @@ modelValuesBase_nClass <- nCompiler::nClass(
         }
       )
     ),
-    set_sizeList = nCompiler::nFunction(
+    set_sizeList = nFunction(
       name = "set_sizeList",
       fun = function(sizeList = "RcppList") {
         self$dot_sizeList <<- sizeList
       }
     ),
-    get_sizeList = nCompiler::nFunction(
+    get_sizeList = nFunction(
       name = "get_sizeList",
       fun = function() {
         return(self$dot_sizeList)
         returnType("RcppList")
       }
     ),
-    resize = nCompiler::nFunction(
+    resize = nFunction(
       name = "resize",
       fun = function(m) {
         stop("Should not be calling uncompiled modelValuesBase_nClass resize().")
@@ -63,7 +63,7 @@ modelValuesBase_nClass <- nCompiler::nClass(
       ),
       argTypes = list(m = "integerScalar")
     ),
-    getLength = nCompiler::nFunction(
+    getLength = nFunction(
       name = "getLength",
       function() {
         return(self$dot_current_nRow)
@@ -71,7 +71,7 @@ modelValuesBase_nClass <- nCompiler::nClass(
       },
       compileInfo = list(virtual = TRUE)
     ),
-    getSize = nCompiler::nFunction( # this is an alias for getLength for backward compatibility.
+    getSize = nFunction( # this is an alias for getLength for backward compatibility.
       name = "getSize",
       function() {
         return(self$getLength())
@@ -151,7 +151,7 @@ make_modelValues_nClass <- function(varInfo,
       nDim <- x$nDim
       nLname <- paste0("nL", nDim, "D")
       if (!exists(nLname, envir = e)) {
-        e[[nLname]] <- eval(substitute(nCompiler:::nList(numericArray(nDim = NDIM)), list(NDIM = nDim)))
+        e[[nLname]] <- eval(substitute(nList(numericArray(nDim = NDIM)), list(NDIM = nDim)))
       }
       paste0(nLname)
     })
@@ -197,13 +197,13 @@ make_modelValues_nClass <- function(varInfo,
 
   CPUBLIC <- c(
     list(
-      CPP_CLASSNAME = nCompiler::nFunction(
+      CPP_CLASSNAME = nFunction(
         fun = c_ctor_fun,
         compileInfo = list(
           constructor = TRUE
         )
       ),
-      resize = nCompiler::nFunction(
+      resize = nFunction(
         name = "resize",
         fun = r_resize_fun,
         # fun = function(m) {
@@ -233,7 +233,7 @@ make_modelValues_nClass <- function(varInfo,
   }
 
   generator_code <- substitute(
-    nCompiler::nClass(
+    nClass(
       classname = CLASSNAME,
       inherit = modelValuesBase_nClass,
       compileInfo = list(
@@ -264,6 +264,7 @@ make_modelValues_nClass <- function(varInfo,
   generator
 }
 
+#' @importFrom digest digest
 make_modelValues_hashID <- function(varInfo) {
   # We go to some lengths to normalize
   # so that we obtain the same hash for equivalent varInfo.

@@ -1,7 +1,3 @@
-library(nimbleModel)
-library(testthat)
-library(nCompiler)
-
 # Uncompiled nimCopy and its logProb expansion. Compiled nimCopy (in nimble2 nimbleFunctions)
 # uses the same expansion through makeMultiCopier and is tested in nimble2.
 
@@ -25,14 +21,14 @@ make_nimCopy_model <- function(y = matrix(1:12, 3), mu = 0.2, x = matrix(1:6, 3)
 
 test_that("logProbNodes gives logProb blocks, including for partly covered nodes", {
   m <- make_nimCopy_model()
-  expect_identical(nimbleModel:::logProbNodes(m, "mu"), "logProb_mu")
-  expect_identical(nimbleModel:::logProbNodes(m, "x"), "logProb_x[1:3, 1]")
-  expect_identical(nimbleModel:::logProbNodes(m, "x[2:3, 1]"), "logProb_x[2:3, 1]") # partly covered
-  expect_identical(nimbleModel:::logProbNodes(m, "q[2, 1:2]"), "logProb_q[1, 1:2]") # internal range first
-  expect_identical(nimbleModel:::logProbNodes(m, "y[1:2, 2:3]"), "logProb_y[1:2, 2:3]")
-  expect_identical(nimbleModel:::logProbNodes(m, "y"), "logProb_y[1:3, 1:4]")
-  expect_identical(nimbleModel:::logProbNodes(m, c("w", "mu")), "logProb_mu") # deterministic w has none
-  expect_length(nimbleModel:::logProbNodes(m, "w"), 0)
+  expect_identical(logProbNodes(m, "mu"), "logProb_mu")
+  expect_identical(logProbNodes(m, "x"), "logProb_x[1:3, 1]")
+  expect_identical(logProbNodes(m, "x[2:3, 1]"), "logProb_x[2:3, 1]") # partly covered
+  expect_identical(logProbNodes(m, "q[2, 1:2]"), "logProb_q[1, 1:2]") # internal range first
+  expect_identical(logProbNodes(m, "y[1:2, 2:3]"), "logProb_y[1:2, 2:3]")
+  expect_identical(logProbNodes(m, "y"), "logProb_y[1:3, 1:4]")
+  expect_identical(logProbNodes(m, c("w", "mu")), "logProb_mu") # deterministic w has none
+  expect_length(logProbNodes(m, "w"), 0)
 })
 
 test_that("logProbNodes gives one element per node when there is no block", {
@@ -42,10 +38,10 @@ test_that("logProbNodes gives one element per node when there is no block", {
   })
   m <- suppressMessages(nimbleModel(code, inits = list(m0 = c(0, 0), pr = diag(2))))
   expect_identical(
-    nimbleModel:::logProbNodes(m, "z"),
+    logProbNodes(m, "z"),
     c("logProb_z[1, 1]", "logProb_z[2, 2]", "logProb_z[3, 3]")
   )
-  expect_identical(nimbleModel:::logProbNodes(m, "v"), c("logProb_v[2]", "logProb_v[4]", "logProb_v[6]"))
+  expect_identical(logProbNodes(m, "v"), c("logProb_v[2]", "logProb_v[4]", "logProb_v[6]"))
 })
 
 test_that("uncompiled nimCopy copies between models and modelValues, with logProb and logProbOnly", {

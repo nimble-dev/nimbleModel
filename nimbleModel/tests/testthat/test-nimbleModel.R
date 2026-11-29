@@ -1,7 +1,3 @@
-# Test code needed for new nimbleModel system.
-
-library(nCompiler)
-
 test_that("basic testing of models, compiled and uncompiled", {
   code <- quote({
     tau ~ dunif(0, 100)
@@ -20,7 +16,7 @@ test_that("basic testing of models, compiled and uncompiled", {
 
   model_holder <- nClass(
     Cpublic = list(
-      mymodel_base = "nimbleModel:::modelBase_nClass()",
+      mymodel_base = "modelBase_nClass()",
       mymodel_der = "mclass()"
     )
   )
@@ -244,10 +240,10 @@ test_that("model methods called from nClass methods, uncompiled and compiled", {
   modelCaller <- nClass(
     classname = "modelCaller",
     Cpublic = list(
-      model = "nimbleModel:::modelBase_nClass()",
-      ynodes = "nimbleModel:::instrList_nClass()", # y[1:4], data
-      unodes = "nimbleModel:::instrList_nClass()", # u[1:3]
-      unode = "nimbleModel:::instr_nClass()", # the instruction for u[1:3]; getParam and getBound use u[1]
+      model = "modelBase_nClass()",
+      ynodes = "instrList_nClass()", # y[1:4], data
+      unodes = "instrList_nClass()", # u[1:3]
+      unode = "instr_nClass()", # the instruction for u[1:3]; getParam and getBound use u[1]
       calc = nFunction(function() {
         return(model$calculate(ynodes))
       }, returnType = "numericScalar"),
@@ -339,9 +335,9 @@ test_that("model methods called from nClass methods, uncompiled and compiled", {
     # getParamID, getParam and getBound: the non-indexed versions use the first node, u[1]
     minID <- caller$paramID("min")
     expect_equal(minID, m$getParamID("u", "min"), info = case)
-    expect_warning(expect_equal(caller$param(minID), lo[1], info = case))
-    expect_warning(expect_equal(caller$bound(1L), lo[1], info = case)) # boundID 1 is the lower bound
-    expect_warning(expect_equal(caller$bound(2L), lo[1] + w[1], info = case)) # boundID 2 is the upper bound
+    expect_message(expect_equal(caller$param(minID), lo[1], info = case))
+    expect_message(expect_equal(caller$bound(1L), lo[1], info = case)) # boundID 1 is the lower bound
+    expect_message(expect_equal(caller$bound(2L), lo[1] + w[1], info = case)) # boundID 2 is the upper bound
     for (k in 1:3) {
       expect_equal(caller$param_indexed(k, minID), lo[k], info = case)
       expect_equal(caller$param_indexed_named(k, minID), lo[k], info = case)
@@ -960,7 +956,7 @@ test_that("non-sequential indexing cases", {
   # We can support that syntax on the model side but not in compilation (and not for use with copy() or values()).
   # cmclass <- nCompile(mclass)
   # cm <- cmclass$new()
-  truth <- nCompiler:::dmnorm_chol(m$y[c(2, 3, 5)], rep(0, 3), diag(3), log = TRUE)
+  truth <- dmnorm_chol(m$y[c(2, 3, 5)], rep(0, 3), diag(3), log = TRUE)
   expect_equal(m$calculate(), truth)
   m$simulate("y", includeData = TRUE)
   expect_identical(y[c(1, 4)], m$y[c(1, 4)])
@@ -1524,7 +1520,7 @@ test_that("basic creation of list of instr_nClass objects", {
   expect_identical(instr$instr_type, 10)
 
   ## Check technique of building and copying nList(instr_nClass) as a method.
-  instr_nClass <- nimbleModel:::instr_nClass # work-around for scoping
+  instr_nClass <- instr_nClass # work-around for scoping
   code <- quote({
     for (i in 1:5) {
       mu ~ dnorm(0, 1)

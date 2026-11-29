@@ -28,6 +28,7 @@ intToNumeric <- function(x) {
 # This needs to be a function as we can't initialize a subclass from
 # the constructor of the base class, and we want to be able to
 # dispatch `indexRange` creation based on form of input expression or value.
+#' @export
 newIndexRange <- function(expr, sort = TRUE) {
   # Note that we do various checking and  conversion to numeric here,
   # as calls to class-specific `initialize` will be done repeatedly and
@@ -222,7 +223,7 @@ indexRangeSequenceClass <- R6Class(
     },
     getValuesAsMatrix = function() {
       if (end == .Machine$integer.max) {
-        messageIfVerbose("  [Warning] Replacing unbounded indices (from dynamic indexing) with placeholder maximum value of ", .Machine$integer.max, ".")
+        nMessage("Replacing unbounded indices (from dynamic indexing) with placeholder maximum value of ", .Machine$integer.max, ".", level = WARN)
         return(matrix(.Machine$integer.max))
       }
       return(matrix(as.numeric(seq.int(start, end))))

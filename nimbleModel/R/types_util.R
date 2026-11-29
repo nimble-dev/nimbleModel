@@ -287,7 +287,7 @@ nl_getVarNameFromNodeName <- function(nodeName) gsub("\\[.*", "", nodeName)
 # Cmatrix2mvOneVar <- function(mat, mv, varName, k) {
 #   ptr <- mv$componentExtptrs[[varName]]
 #   if (inherits(ptr, "externalptr")) {
-#     eval(call(".Call", nimbleUserNamespace$sessionSpecificDll$matrix2VecNimArr, ptr, mat, rowStart = as.integer(1), rowEnd = k))
+#     eval(call(".Call", nimbleModelUserNamespace$sessionSpecificDll$matrix2VecNimArr, ptr, mat, rowStart = as.integer(1), rowEnd = k))
 #   } else {
 #     stop("varName not found in modelValues")
 #   }
