@@ -335,9 +335,9 @@ test_that("model methods called from nClass methods, uncompiled and compiled", {
     # getParamID, getParam and getBound: the non-indexed versions use the first node, u[1]
     minID <- caller$paramID("min")
     expect_equal(minID, m$getParamID("u", "min"), info = case)
-    expect_message(expect_equal(caller$param(minID), lo[1], info = case))
-    expect_message(expect_equal(caller$bound(1L), lo[1], info = case)) # boundID 1 is the lower bound
-    expect_message(expect_equal(caller$bound(2L), lo[1] + w[1], info = case)) # boundID 2 is the upper bound
+    expect_output(expect_equal(caller$param(minID), lo[1], info = case))
+    expect_output(expect_equal(caller$bound(1L), lo[1], info = case)) # boundID 1 is the lower bound
+    expect_output(expect_equal(caller$bound(2L), lo[1] + w[1], info = case)) # boundID 2 is the upper bound
     for (k in 1:3) {
       expect_equal(caller$param_indexed(k, minID), lo[k], info = case)
       expect_equal(caller$param_indexed_named(k, minID), lo[k], info = case)
