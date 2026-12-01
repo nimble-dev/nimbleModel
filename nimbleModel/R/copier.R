@@ -249,8 +249,8 @@ makeMultiCopier <- function(source, nodes,
   }
   attr(multiCopier, "NCgenerator") <-
     switch(sourceType,
-      model = quote(multiCopier_nClass),
-      modelValues = quote(multiCopierMV_nClass)
+      model = quote(nimbleModel::multiCopier_nClass),
+      modelValues = quote(nimbleModel::multiCopierMV_nClass)
     )
   multiCopier
 }
