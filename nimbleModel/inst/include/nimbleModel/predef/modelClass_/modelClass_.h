@@ -242,27 +242,36 @@ public:
             vec_len = vs.length();
             std::unique_ptr<ETaccessorBase> ETA = static_cast<Derived*>(this)->access(std::string(Rnames[i]));
             // if the name was not found, a "Problem:" message was emitted, and we skip using it here.
+            // Every variable is set to NA (as in R), since Eigen's resize() leaves
+            // values uninitialized. A scalar (no sizes) is not resized, only set to NA.
             if(ETA) {
                 switch(vec_len) {
                     case 0 :
+                    ETA->template scalar<double>() = NA_REAL;
                     break;
                     case 1 :
                     ETA->template ref<1>().resize(vs[0]);
+                    ETA->template ref<1>().setConstant(NA_REAL);
                     break;
                     case 2 :
                     ETA->template ref<2>().resize(vs[0], vs[1]);
+                    ETA->template ref<2>().setConstant(NA_REAL);
                     break;
                     case 3 :
                     ETA->template ref<3>().resize(vs[0], vs[1], vs[2]);
+                    ETA->template ref<3>().setConstant(NA_REAL);
                     break;
                     case 4 :
                     ETA->template ref<4>().resize(vs[0], vs[1], vs[2], vs[3]);
+                    ETA->template ref<4>().setConstant(NA_REAL);
                     break;
                     case 5 :
                     ETA->template ref<5>().resize(vs[0], vs[1], vs[2], vs[3], vs[4]);
+                    ETA->template ref<5>().setConstant(NA_REAL);
                     break;
                     case 6 :
                     ETA->template ref<6>().resize(vs[0], vs[1], vs[2], vs[3], vs[4], vs[5]);
+                    ETA->template ref<6>().setConstant(NA_REAL);
                     break;
                 }
             }
