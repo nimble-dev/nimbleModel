@@ -974,7 +974,7 @@ test_that("non-sequential indexing cases", {
   expect_identical(nr$numExternalIndexRanges, 0L)
   expect_identical(nr$toChar(), "`y[c(2, 3, 5)]`")
 
-  # Cannot compile. No operator def for nimC: This was part of the call:  y[i = nimC(2, 3, 5)]
+  # Elements of y not set by the model (y[1], y[4]) stay NA, compiled and uncompiled.
   code <- nimbleCode({
     y[c(2, 3, 5)] <- x[1:3] + 1
   })
@@ -985,12 +985,10 @@ test_that("non-sequential indexing cases", {
   m <- mclass$new()
   m$calculate()
   expect_identical(m$y, c(NA, 2, 3, NA, 4))
-  expect_error({
-    cmclass <- nCompile(mclass)
-    cm <- cmclass$new()
-    cm$calculate()
-    expect_identical(cm$y, c(NA, 2, 3, NA, 4))
-  })
+  cmclass <- nCompile(mclass)
+  cm <- cmclass$new()
+  cm$calculate()
+  expect_identical(cm$y, c(NA, 2, 3, NA, 4))
 })
 
 test_that("calculate with index offset and switched indices", {
