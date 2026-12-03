@@ -36,6 +36,7 @@ Collate:
     miscFunctions.R
     modelDecl.R
     modelDef.R
+    modelDoubleBracket.R
     modelFunctions.R
     modelValues.R
     model_utils.R
