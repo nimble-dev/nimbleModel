@@ -32,7 +32,7 @@ test_that("getConditionallyIndependentSets works in model with a couple of sets"
 
   SMN <- setupMargNodes(m, paramNodes = character())
   expect_identical(SMN$randomEffectsNodes, list())
-  expect_identical(SMN$calcNodes, NULL)
+  expect_length(SMN$calcNodes, 0)
 
   SMN <- setupMargNodes(m, calcNodes = c("y[1]", "z[1]"))
   expect_identical(SMN$paramNodes[[1]]$toNodeChars(), "x[1]")
@@ -43,7 +43,7 @@ test_that("getConditionallyIndependentSets works in model with a couple of sets"
   expect_identical(unlist(lapply(SMN$randomEffectsNodes, \(x) x$toNodeChars())), c("x[1]", "y[1]"))
 
   SMN <- setupMargNodes(m, randomEffectsNodes = "mu")
-  expect_identical(SMN$paramNodes, NULL)
+  expect_length(SMN$paramNodes, 0)
   expect_identical(unlist(lapply(SMN$calcNodes, \(x) x$toNodeChars())), c("mu", "x[1]", "x[2]"))
 
   expect_output(
@@ -198,7 +198,7 @@ test_that("getConditionallyIndependentSets works in model with one set and deter
   expect_identical(unlist(lapply(SMN$paramNodes, \(x) x$toNodeChars())), c("REB1", "REA2"))
 
   SMN <- setupMargNodes(m, randomEffectsNodes = c("P1", "REA1", "REA2", "REB1", "REB2"))
-  expect_identical(SMN$paramNodes, NULL)
+  expect_length(SMN$paramNodes, 0)
   expect_identical(
     sort(unlist(lapply(SMN$calcNodes, \(x) x$toNodeChars()))),
     sort(c("P1", "D1", "REA1", "REB1", "D2", "C2", "REA2", "REB2", "D3", "C3", "D3C3", "Y1"))
@@ -247,7 +247,7 @@ test_that("getConditionallyIndependentSets works in state-space model with a cou
   expect_identical(unlist(lapply(SMN$randomEffectsNodes, \(x) x$toNodeChars())), c("x[2]", "x[3]", "x[4]"))
 
   SMN <- setupMargNodes(m, randomEffectsNodes = "x[1:4]")
-  expect_identical(SMN$paramNodes, NULL)
+  expect_length(SMN$paramNodes, 0)
   expect_identical(unlist(lapply(SMN$randomEffectsNodes, \(x) x$toNodeChars())), c("x[1]", "x[2]", "x[3]", "x[4]"))
 })
 

@@ -504,7 +504,7 @@ getOneConditionallyIndependentSet <- function(model, currentNode, currentID, giv
 
 exploreDown <- function(ans, model, currentNodes, given, touched) {
   deps <- model$getDependencies(currentNodes, self = FALSE)
-  if (!length(deps)) {
+  if (length(deps)) {
     children <- model$getNodes(deps, stochOnly = TRUE, nodesAsChars = FALSE)
     for (child in children) {
       childIDs <- child$getIDs()
@@ -548,7 +548,7 @@ exploreDown <- function(ans, model, currentNodes, given, touched) {
 
 exploreUp <- function(ans, model, currentNodes, given, touched) {
   pars <- model$getParents(currentNodes, self = FALSE, nodesAsChars = FALSE)
-  if (!length(pars)) {
+  if (length(pars)) {
     parents <- model$getNodes(pars, stochOnly = TRUE, nodesAsChars = FALSE)
     for (parent in parents) {
       parentIDs <- parent$getIDs()
