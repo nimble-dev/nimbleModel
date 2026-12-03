@@ -550,7 +550,7 @@ prepareDistributionInput <- function(densityName, userEnv) {
 #' rmyexp <- nimbleFunction(
 #'   run = function(n = integer(0), rate = double(0)) {
 #'     returnType(double(0))
-#'     if (n != 1) nimPrint("rmyexp only allows n = 1; using n = 1.")
+#'     if (n != 1) nMessage("rmyexp only allows n = 1; using n = 1.", level = WARN)
 #'     dev <- runif(1, 0, 1)
 #'     return(-log(1 - dev) / rate)
 #'   }
