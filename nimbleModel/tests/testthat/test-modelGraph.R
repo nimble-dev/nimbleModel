@@ -1636,7 +1636,7 @@ test_that("basic hierarchical models", {
     c("y", "mu", "tau", "sigma", "z")
   )
   result <- getNodes(model, determOnly = TRUE)
-  expect_identical(result, NULL)
+  expect_length(result, 0)
 
   result <- getNodes(model, includeRHSonly = TRUE)
   expect_identical(
@@ -1773,7 +1773,7 @@ test_that("basic hierarchical models", {
   )
 
   result <- getParents(model, "pr[2,2]")
-  expect_identical(result, NULL)
+  expect_length(result, 0)
 
   result <- getParents(model, "mu[3]")
   expect_identical(
@@ -2021,13 +2021,13 @@ test_that("error trapping for unexpected vars/nodes", {
   })
   model <- nimbleModel(code)
 
-  expect_null(getNodes(model, "x"))
-  expect_null(getNodes(model, "x[3]"))
-  expect_null(getNodes(model, "y[20]"))
+  expect_length(getNodes(model, "x"), 0)
+  expect_length(getNodes(model, "x[3]"), 0)
+  expect_length(getNodes(model, "y[20]"), 0)
 
-  expect_null(getDependencies(model, "x"))
-  expect_null(getDependencies(model, "x[1]"))
-  expect_null(getDependencies(model, "y[20]"))
+  expect_length(getDependencies(model, "x"), 0)
+  expect_length(getDependencies(model, "x[1]"), 0)
+  expect_length(getDependencies(model, "y[20]"), 0)
 })
 
 test_that("getNodes handles a split variable", {
@@ -3043,7 +3043,7 @@ test_that("missing indexing", {
     "y"
   )
 
-  expect_identical(getDependencies(model, "mu[9]"), NULL)
+  expect_length(getDependencies(model, "mu[9]"), 0)
 })
 
 test_that("flexible use of indexing in models", {

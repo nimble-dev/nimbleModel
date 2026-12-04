@@ -439,9 +439,9 @@ test_that("getNodes with data or predictive works", {
     list(newIndexRange(quote(1:3)), newIndexRange(2))
   )
 
-  expect_null(getNodes(m, nodes = "y[2,2]", predictiveOnly = TRUE))
+  expect_length(getNodes(m, nodes = "y[2,2]", predictiveOnly = TRUE), 0)
 
-  expect_null(getNodes(m, nodes = "y[4,2]", dataOnly = TRUE))
+  expect_length(getNodes(m, nodes = "y[4,2]", dataOnly = TRUE), 0)
 
   result <- getNodes(m, nodes = "y[4,2]", predictiveOnly = TRUE)
   resultNames <- sapply(result, getVarName)
@@ -452,7 +452,7 @@ test_that("getNodes with data or predictive works", {
     list(newIndexRange(quote(1:3)), newIndexRange(4))
   )
 
-  expect_null(getNodes(m, nodes = "y[1,2]", includeData = FALSE))
+  expect_length(getNodes(m, nodes = "y[1,2]", includeData = FALSE), 0)
 
   result <- getNodes(m, nodes = "y[1,2]", includePredictive = FALSE)
   resultNames <- sapply(result, getVarName)
@@ -465,7 +465,7 @@ test_that("getNodes with data or predictive works", {
 
   ## CHECK: this does not first get the relevant node and then realize it has nondata elements,
   ## so might be considered inconsistent with above behavior when `nodes` is missing?
-  expect_null(getNodes(m, nodes = "y[2,2]", includeData = FALSE))
+  expect_length(getNodes(m, nodes = "y[2,2]", includeData = FALSE), 0)
 
   result <- getNodes(m, nodes = "y[2,2]", includePredictive = FALSE)
   resultNames <- sapply(result, getVarName)
@@ -485,7 +485,7 @@ test_that("getNodes with data or predictive works", {
     list(newIndexRange(quote(1:3)), newIndexRange(4))
   )
 
-  expect_null(getNodes(m, nodes = "y[4,2]", includePredictive = FALSE))
+  expect_length(getNodes(m, nodes = "y[4,2]", includePredictive = FALSE), 0)
 })
 
 test_that("`is` queries of nodes works", {
