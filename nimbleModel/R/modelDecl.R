@@ -71,7 +71,7 @@ modelDeclClass <- R6Class(
           targetNodeExpr <<- targetExpr
           indexedBlocks <- sapply(indexExpr, checkForIndexedIntervals, context)
           if (any(indexedBlocks) && warnNonConstantBlocks) {
-            messageIfVerbose("Non-constant indexing found in `", safeDeparse(indexExpr[[which(indexedBlocks)[1]]]), "` in `", safeDeparse(targetNodeExpr), "`. Graph queries will incorrectly show elements of multivariate nodes as individual nodes but other functionality should operate correctly.")
+            nMessage("Non-constant indexing found in `", safeDeparse(indexExpr[[which(indexedBlocks)[1]]]), "` in `", safeDeparse(targetNodeExpr), "`. Graph queries will incorrectly show elements of multivariate nodes as individual nodes but other functionality should operate correctly.", level = INFO)
           }
         } else {
           # There is a transformation, possibly with a subscript.
@@ -102,7 +102,7 @@ modelDeclClass <- R6Class(
       if (!stoch) {
         return(NULL)
       }
-      types <- nimbleModel:::distributions[[distributionName]]$types
+      types <- distributions[[distributionName]]$types
       if (is.null(types)) {
         return(NULL)
       }
@@ -249,18 +249,20 @@ modelDeclClass <- R6Class(
             if (is.numeric(boundExprs$lower_) &&
               is.numeric(boundExprs$upper_) &&
               boundExprs$lower_ >= boundExprs$upper_) {
-              messageIfVerbose(
-                "   [Warning] Lower bound is greater than or equal to upper bound in `",
+              nMessage(
+                "Lower bound is greater than or equal to upper bound in `",
                 safeDeparse(calculateCode),
-                "`. Proceeding anyway, but this is likely to cause numerical issues."
+                "`. Proceeding anyway, but this is likely to cause numerical issues.",
+                level = WARN
               )
             }
             if (is.numeric(boundExprs$lower_) &&
               is.numeric(distRange$lower) &&
               boundExprs$lower_ < distRange$lower) {
-              messageIfVerbose(
-                "   [Warning] Lower bound is less than or equal to distribution lower bound in `",
-                safeDeparse(calculateCode), "`. Ignoring user-provided lower bound."
+              nMessage(
+                "Lower bound is less than or equal to distribution lower bound in `",
+                safeDeparse(calculateCode), "`. Ignoring user-provided lower bound.",
+                level = WARN
               )
               boundExprs$lower_ <<- distRange$lower
               calculateCode[[3]]["lower_"] <<- distRange$lower
@@ -268,10 +270,11 @@ modelDeclClass <- R6Class(
             if (is.numeric(boundExprs$upper_) &&
               is.numeric(distRange$upper) &&
               boundExprs$upper_ > distRange$upper) {
-              messageIfVerbose(
-                "   [Warning] Upper bound is greater than or equal to distribution upper bound in `",
+              nMessage(
+                "Upper bound is greater than or equal to distribution upper bound in `",
                 safeDeparse(calculateCode),
-                "`. Ignoring user-provided upper bound."
+                "`. Ignoring user-provided upper bound.",
+                level = WARN
               )
               boundExprs$upper_ <<- distRange$upper
               calculateCode[[3]]["upper_"] <<- distRange$upper

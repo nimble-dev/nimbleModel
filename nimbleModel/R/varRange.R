@@ -19,7 +19,7 @@
 # useful in different ways.
 
 # TODO: 'varName' -> name?
-
+#' @export
 varRangeClass <- R6Class(
   "varRangeClass",
   portable = FALSE,
@@ -73,7 +73,7 @@ varRangeClass <- R6Class(
           varName <<- nameFromExpr
         } else {
           if (!identical(varName, nameFromExpr)) {
-            messageIfVerbose("  [Warning] Variable name `", varName, "` does not match variable name `", nameFromExpr, "` in input expression. Using name from expression.")
+            nMessage("Variable name `", varName, "` does not match variable name `", nameFromExpr, "` in input expression. Using name from expression.", level = WARN)
             varName <<- nameFromExpr
           } else {
             varName <<- varName

@@ -1,8 +1,3 @@
-library(nimbleModel)
-library(testthat)
-library(nCompiler)
-
-
 # Tests of numbering the nodes (steps) of instructions and instruction lists:
 # `set_instr_idx` must give, for every step k, the k-th idx visited by the full runners,
 # and the one-step (`*_indexed`, and through them `*_singleton`) entry points must act on exactly that node.
@@ -14,7 +9,7 @@ make_test_instr <- function(index_types, dims, lens, values, slots = seq_len(sum
     lens = lens, index_types = index_types, nDim = sum(dims), dims = dims,
     slots = as.numeric(slots), values = values, declID = 1, sortID = 1
   )
-  instr <- nimbleModel:::add_instr_precalcs(instr)
+  instr <- add_instr_precalcs(instr)
   class(instr) <- "Rinstr"
   instr
 }
@@ -22,7 +17,7 @@ make_test_instr <- function(index_types, dims, lens, values, slots = seq_len(sum
 # Run the full runner for `instr` with a per-node function that records each idx it receives.
 record_runner_idx <- function(instr) {
   seen <- list()
-  nimbleModel:::run_instr(instr, function(idx) {
+  run_instr(instr, function(idx) {
     seen[[length(seen) + 1]] <<- as.numeric(idx)
     0
   })
@@ -30,7 +25,7 @@ record_runner_idx <- function(instr) {
 }
 
 test_instrs <- list(
-  "0" = list(lens = 1, index_types = 0, nDim = 0) |> nimbleModel:::add_instr_precalcs() |> structure(class = "Rinstr"),
+  "0" = list(lens = 1, index_types = 0, nDim = 0) |> add_instr_precalcs() |> structure(class = "Rinstr"),
   "1" = make_test_instr(1, 1, 4, list(3)),
   "2" = make_test_instr(2, 1, 3, list(c(5, 2, 7))),
   "3" = make_test_instr(2, 2, 3, list(c(1, 4, 2, 5, 3, 6))),
@@ -54,7 +49,7 @@ test_instrs <- list(
 test_that("test instructions cover every instruction type", {
   types <- sapply(test_instrs, \(x) x$instr_type)
   expect_identical(as.character(types), names(test_instrs))
-  expect_setequal(types, unlist(nimbleModel:::type2itype) |> unname())
+  expect_setequal(types, unlist(type2itype) |> unname())
 })
 
 test_that("set_instr_idx gives the k-th idx of the full runner for every instruction type", {
@@ -63,7 +58,7 @@ test_that("set_instr_idx gives the k-th idx of the full runner for every instruc
     full <- record_runner_idx(instr)
     expect_identical(length(full), as.integer(instr$nNodes), info = paste("type", type))
     for (k in seq_along(full)) {
-      expect_identical(nimbleModel:::set_instr_idx(instr, k), full[[k]], info = paste("type", type, "step", k))
+      expect_identical(set_instr_idx(instr, k), full[[k]], info = paste("type", type, "step", k))
     }
   }
 })
@@ -71,7 +66,7 @@ test_that("set_instr_idx gives the k-th idx of the full runner for every instruc
 test_that("list steps map to the right instruction and step, including empty instructions", {
   empty <- make_test_instr(1, 1, 0, list(1))
   instrs <- list(test_instrs[["4"]], empty, test_instrs[["1"]], empty, empty, test_instrs[["2"]])
-  instrList <- nimbleModel:::make_RinstrList(instrs)
+  instrList <- make_RinstrList(instrs)
   expect_equal(instrList$offsets, c(0, 12, 12, 16, 16, 16))
   expect_equal(instrList$nNodes_total, 19)
   expected <- list()
@@ -79,15 +74,15 @@ test_that("list steps map to the right instruction and step, including empty ins
     for (k in seq_len(instrs[[j]]$nNodes)) expected[[length(expected) + 1]] <- list(j = j, k = k)
   }
   for (step in 1:19) {
-    expect_equal(nimbleModel:::instrList_find_singleton(instrList, step), expected[[step]], info = paste("step", step))
+    expect_equal(instrList_find_singleton(instrList, step), expected[[step]], info = paste("step", step))
     loc <- expected[[step]]
     expect_identical(
-      nimbleModel:::set_instr_idx_from_instrList(instrList, step),
-      nimbleModel:::set_instr_idx(instrs[[loc$j]], loc$k)
+      set_instr_idx_from_instrList(instrList, step),
+      set_instr_idx(instrs[[loc$j]], loc$k)
     )
   }
-  expect_error(nimbleModel:::instrList_find_singleton(instrList, 0), "outside")
-  expect_error(nimbleModel:::instrList_find_singleton(instrList, 20), "outside")
+  expect_error(instrList_find_singleton(instrList, 0), "outside")
+  expect_error(instrList_find_singleton(instrList, 20), "outside")
 })
 
 # For each step of an instruction list, check that the one-step methods act on exactly the
@@ -96,7 +91,7 @@ check_indexed_steps <- function(m, nodes) {
   instrList <- makeInstrList(m, nodes)
   n <- instrList$nNodes_total
   for (step in seq_len(n)) {
-    idx <- nimbleModel:::set_instr_idx_from_instrList(instrList, step)
+    idx <- set_instr_idx_from_instrList(instrList, step)
     m$z <- array(0, dim(m$z))
     m$calculate_indexed(instrList, step)
     changed <- which(m$z != 0, arr.ind = TRUE)
@@ -150,7 +145,7 @@ test_that("getLogProb_indexed, getParam_indexed, getBound_indexed and simulate_i
     model$calculate() # also calculates the lifted node for lo + w
     instrList <- makeInstrList(model, "y")
     for (step in seq_len(instrList$nNodes_total)) {
-      idx <- nimbleModel:::set_instr_idx_from_instrList(instrList, step)
+      idx <- set_instr_idx_from_instrList(instrList, step)
       i <- idx[1]
       j <- idx[2]
       expect_equal(model$getParam_indexed(instrList, step, "min"), lo[i, j])
@@ -184,8 +179,8 @@ test_that("compiled code can call the *_indexed_impl methods with an instrList_n
   indexedCaller <- nClass(
     classname = "indexedCaller",
     Cpublic = list(
-      model = "nimbleModel:::modelBase_nClass()",
-      nodes = "nimbleModel:::instrList_nClass()",
+      model = "modelBase_nClass()",
+      nodes = "instrList_nClass()",
       calc = nFunction(
         function(i = "integerScalar") {
           return(model$calculate_indexed_impl(nodes, i))
@@ -233,7 +228,7 @@ test_that("compiled code can call the *_indexed_impl methods with an instrList_n
   minID <- cm$getParamID(instrList, "min")
   cm$calculate()
   for (step in seq_len(instrList$nNodes_total)) {
-    idx <- nimbleModel:::set_instr_idx_from_instrList(instrList, step)
+    idx <- set_instr_idx_from_instrList(instrList, step)
     i <- idx[1]
     j <- idx[2]
     expect_equal(caller$calc(step), -log(w[i, j]))
@@ -280,8 +275,8 @@ test_that("calculate, calculateDiff, getLogProb and simulate with no nodes use t
     model$simulate(includeData = TRUE)
     expect_false(isTRUE(all.equal(model$y, data$y)))
   }
-  instrList <- nimbleModel:::makeAllNodesInstrList(m)
+  instrList <- makeAllNodesInstrList(m)
   expect_equal(instrList$nNodes_total, length(all_nodes))
-  instrList <- nimbleModel:::makeAllNodesInstrList(m, includeData = FALSE)
+  instrList <- makeAllNodesInstrList(m, includeData = FALSE)
   expect_equal(instrList$nNodes_total, length(all_nodes) - 3)
 })

@@ -30,13 +30,13 @@ nimbleModel <- function(code,
     stop("nimbleModel: 'dimensions' must be a named list")
   }
   if (length(inits) > 0 && is.list(inits[[1]])) {
-    messageIfVerbose("  [Note] Detected JAGS-style initial values, provided as a list of lists. Using the first set of initial values")
+    nMessage("Detected JAGS-style initial values, provided as a list of lists. Using the first set of initial values", level = INFO)
     inits <- inits[[1]]
   }
   if (length(inits)) {
     unnamed <- which(names(inits) == "")
     if (length(unnamed) || is.null(names(inits))) {
-      warning("One or more unnamed elements found in inits.")
+      nMessage("One or more unnamed elements found in inits.", level = WARN)
       if (length(unnamed)) {
         inits <- inits[-unnamed]
       } else {
@@ -69,7 +69,7 @@ nimbleModel <- function(code,
 
   # At this point, data will have been removed from constants.
   specificModelClass <- make_modelClass_from_nimbleModel(modelDef, data, inits, name)
-  if (compile) specificModelClass <- nCompile(specificModelClass)
+  if (compile) specificModelClass <- nCompiler::nCompile(specificModelClass)
   if (returnClass) {
     return(specificModelClass)
   }
@@ -205,7 +205,7 @@ make_declFun_nClass <- function(varInfo = list(),
       self$model <- model
       # private$Cpublic_obj$model <- model
     } else {
-      warning("setModel called on compiled object; no action taken")
+      nMessage("setModel called on compiled object; no action taken", level = WARN)
     }
   }
 
@@ -283,15 +283,15 @@ makeModel_nClass <- function(modelVarInfo,
   # These opDefs are in place but not actually used. They should start from custom_default
   # and nCompiler needs to support custom opDefs for calls like obj$method().
   opDefs <- list(
-    base_ping = nCompiler:::getOperatorDef("custom_call"),
-    setup_auto_decl_mgmt = nCompiler:::getOperatorDef("custom_call"),
-    do_setup_decl_mgmt_from_names = nCompiler:::getOperatorDef("custom_call")
+    base_ping = nCompiler::getOperatorDef("custom_call"),
+    setup_auto_decl_mgmt = nCompiler::getOperatorDef("custom_call"),
+    do_setup_decl_mgmt_from_names = nCompiler::getOperatorDef("custom_call")
   )
-  opDefs$base_ping$returnType <- nCompiler:::type2symbol(quote(void())) # How can this be passed into nClass?
+  opDefs$base_ping$returnType <- nCompiler::type2symbol(quote(void())) # How can this be passed into nClass?
   opDefs$base_ping$labelAbstractTypes$recurse <- FALSE
-  opDefs$setup_auto_decl_mgmt$returnType <- nCompiler:::type2symbol(quote(void()))
+  opDefs$setup_auto_decl_mgmt$returnType <- nCompiler::type2symbol(quote(void()))
   opDefs$setup_auto_decl_mgmt$labelAbstractTypes$recurse <- FALSE
-  opDefs$do_setup_decl_mgmt_from_names$returnType <- nCompiler:::type2symbol(quote(void()))
+  opDefs$do_setup_decl_mgmt_from_names$returnType <- nCompiler::type2symbol(quote(void()))
   opDefs$do_setup_decl_mgmt_from_names$labelAbstractTypes$recurse <- FALSE
 
   if (missing(classname)) {
@@ -481,7 +481,7 @@ get_varInfo_from_nimbleModel <- function(mDef) {
 # }
 
 make_stoch_sim_line <- function(LHSrep, RHSrep) {
-  BUGSdistName <- nCompiler:::safeDeparse(RHSrep[[1]])
+  BUGSdistName <- nCompiler::safeDeparse(RHSrep[[1]])
   distInfo <- getDistributionInfo(BUGSdistName)
   sim_code <- as.name(distInfo$simulateName)
   if (is.null(sim_code)) stop("Could not find simulation ('r') function for ", BUGSdistName)
@@ -503,7 +503,7 @@ make_stoch_sim_line <- function(LHSrep, RHSrep) {
 }
 
 make_stoch_calc_line <- function(LHSrep, RHSrep, logProbExprRep, diff = FALSE) {
-  BUGSdistName <- nCompiler:::safeDeparse(RHSrep[[1]])
+  BUGSdistName <- nCompiler::safeDeparse(RHSrep[[1]])
   distInfo <- getDistributionInfo(BUGSdistName)
   RHSrep[[1]] <- as.name(distInfo$densityName)
   lenRHS <- length(RHSrep)
@@ -831,7 +831,7 @@ make_values_one_methods <- function(LHSrep) {
 make_getParamID_method <- function(distName) {
   if (missing(distName)) {
     return(
-      list(getParamID_one = nCompiler::nFunction(
+      list(getParamID_one = nFunction(
         name = "getParamID_one",
         fun = function(param_name_) {
           stop("getParamID is not valid for a deterministic node.")
@@ -873,7 +873,7 @@ make_getParamID_method <- function(distName) {
     ) |> eval()
     attr(fun, "srcref") <- NULL
   }
-  nFxn <- nCompiler::nFunction(
+  nFxn <- nFunction(
     name = "getParamID_one",
     fun = fun,
     returnType = "integer()",

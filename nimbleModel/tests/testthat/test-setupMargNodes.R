@@ -46,14 +46,14 @@ test_that("getConditionallyIndependentSets works in model with a couple of sets"
   expect_identical(SMN$paramNodes, NULL)
   expect_identical(unlist(lapply(SMN$calcNodes, \(x) x$toNodeChars())), c("mu", "x[1]", "x[2]"))
 
-  expect_message(
+  expect_output(
     SMN <- setupMargNodes(m,
       paramNodes = character(),
       randomEffectsNodes = "x[1]", calcNodes = c("x[1]", "y[1]")
     ),
     "some `randomEffectsNodes` provided"
   )
-  expect_message(
+  expect_output(
     SMN <- setupMargNodes(m,
       paramNodes = c("mu"),
       randomEffectsNodes = "y[1]", calcNodes = c("y[1]", "z[1]")
@@ -77,19 +77,19 @@ test_that("setupMargNodes/GCIS works in model with an extra edge among random ef
   expect_identical(unlist(lapply(SMN$paramNodes, \(x) x$toNodeChars())), c("mu", "sigma"))
   expect_identical(unlist(lapply(SMN$randomEffectsNodes, \(x) x$toNodeChars())), c("x[1]", "x[2]", "y[1]", "y[2]"))
 
-  expect_message(
+  expect_output(
     SMN <- setupMargNodes(m, randomEffectsNodes = "z[1]"),
     "some `randomEffectsNodes` provided"
   )
-  expect_message(
+  expect_output(
     SMN <- setupMargNodes(m, randomEffectsNodes = "x[1]", calcNodes = c("y[1]", "z[1]")),
     "included in `randomEffectsNodes`"
   )
-  expect_message(
+  expect_output(
     SMN <- setupMargNodes(m, randomEffectsNodes = "x[1]", calcNodes = c("x[1]", "y[1]", "z[1]")),
     "included in `randomEffectsNodes`"
   )
-  expect_message(
+  expect_output(
     SMN <- setupMargNodes(m, paramNodes = "mu", randomEffectsNodes = "y[1]"),
     "included in `randomEffectsNodes`"
   )
@@ -120,7 +120,7 @@ test_that("setupMargNodes/GCIS works in model with an extra edge from param to r
   expect_identical(unlist(lapply(SMN$givenNodes, \(x) x$toNodeChars())), c("y[2]", "sigma", "x[2]", "y[1]", "z[1]", "z[2]"))
 
   # Warning from missing deterministic nodes
-  expect_message(
+  expect_output(
     SMN <- setupMargNodes(m, calcNodes = c("x[1]", "x[2]", "y[1]", "y[2]", "z[1]", "z[2]")),
     "included in the `calcNodes`"
   )
@@ -140,7 +140,7 @@ test_that("setupMargNodes/GCIS catches discrete randomEffectsNode", {
   })
   Rmodel <- nimbleModel(code, data = list(y = 1))
 
-  expect_message(SMN <- setupMargNodes(Rmodel, "p"), "discrete")
+  expect_output(SMN <- setupMargNodes(Rmodel, "p"), "discrete")
   expect_identical(unlist(lapply(SMN$randomEffectsNodes, \(x) x$toNodeChars())), c("re1", "re3"))
 })
 
@@ -448,14 +448,14 @@ test_that("setupMargNodes/GCIS works with random effects without parameters", {
   expect_identical(SMN$randomEffectsSets, list("RE[1]", "RE[2]"))
   expect_identical(unlist(lapply(SMN$paramNodes, \(x) x$toNodeChars())), c("P", "sigma"))
 
-  expect_message(
+  expect_output(
     SMN <- setupMargNodes(m,
       paramNodes = c("P", "sigma"), randomEffectsNodes = "RE",
       calcNodes = c("RE[1]", "mu[1]", "Y[1]")
     ),
     "included in the `calcNodes`"
   )
-  expect_message(
+  expect_output(
     SMN <- setupMargNodes(m,
       paramNodes = c("P"), randomEffectsNodes = "RE",
       calcNodes = c("RE[1]", "mu[1]", "Y[1]")
@@ -463,7 +463,7 @@ test_that("setupMargNodes/GCIS works with random effects without parameters", {
     "included in the `calcNodes`"
   )
   # The next one can't really create meaningful results anyway.
-  expect_message(
+  expect_output(
     SMN <- setupMargNodes(m,
       paramNodes = c("P"),
       calcNodes = c("RE[1]", "mu[1]", "Y[1]")
@@ -568,19 +568,19 @@ test_that("`setupMargNodes` handling of missing/extra latents", {
 
   ## This gives a warning.
   ## `b[2]` now in `paramNodes`, presumably since its `y`s are in calcNodes.
-  expect_message(
+  expect_output(
     result <- setupMargNodes(m, randomEffectsNodes = "b[1]", calcNodes = c("b[1]", "y")),
     "they should be included"
   )
   expect_identical(result$randomEffectsNodes[[1]]$toNodeChars(), c("b[1]"))
   expect_identical(unlist(lapply(result$paramNodes, \(x) x$toNodeChars())), c("mu", "b[2]"))
 
-  expect_message(result <- setupMargNodes(m, randomEffectsNodes = "b"), "they are not needed for the provided")
+  expect_output(result <- setupMargNodes(m, randomEffectsNodes = "b"), "they are not needed for the provided")
   expect_identical(result$randomEffectsNodes[[1]]$toNodeChars(), c("b[1]", "b[2]"))
   expect_identical(result$paramNodes[[1]]$toNodeChars(), c("mu"))
 
   setNimbleModelOption("includeUnneededLatents", TRUE)
-  expect_message(result <- setupMargNodes(m, randomEffectsNodes = "b"), "they are not needed for the provided")
+  expect_output(result <- setupMargNodes(m, randomEffectsNodes = "b"), "they are not needed for the provided")
   expect_identical(result$randomEffectsNodes[[1]]$toNodeChars(), c("b[1]", "b[2]", "b[3]"))
   expect_identical(result$paramNodes[[1]]$toNodeChars(), c("mu"))
   ## Note `b[3]` is not in `calcNodes` because `predictiveNodes` are excluded.

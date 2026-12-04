@@ -249,10 +249,10 @@ test_that("getNodes with data or predictive works", {
 
   base <- getNodes(m)
   expect_length(base, 9)
-  baseNames <- sapply(base, nimbleModel:::getVarName)
+  baseNames <- sapply(base, getVarName)
 
   result <- getNodes(m, includeData = FALSE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   for (nm in c("mu_z", "w", "mu_w", "mu_y", "theta_y", "theta_w", "theta_z")) {
     expect_equal(base[[which(nm == baseNames)]], result[[which(nm == resultNames)]])
   }
@@ -265,7 +265,7 @@ test_that("getNodes with data or predictive works", {
   )
 
   result <- getNodes(m, dataOnly = TRUE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_length(result, 2)
   expect_equal(
     result[[which(resultNames == "y")]]$indexRanges,
@@ -277,7 +277,7 @@ test_that("getNodes with data or predictive works", {
   )
 
   result <- getNodes(m, predictiveOnly = TRUE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_length(result, 5)
   expect_equal(
     result[[which(resultNames == "z")]]$indexRanges,
@@ -298,7 +298,7 @@ test_that("getNodes with data or predictive works", {
   expect_length(result[[which(resultNames == "theta_w")]]$indexRanges, 0)
 
   result <- getNodes(m, includePredictive = FALSE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_length(result, 6)
   expect_equal(
     result[[which(resultNames == "z")[1]]]$indexRanges,
@@ -334,10 +334,10 @@ test_that("getNodes with data or predictive works", {
 
   base <- getNodes(m)
   expect_length(base, 3)
-  baseNames <- sapply(base, nimbleModel:::getVarName)
+  baseNames <- sapply(base, getVarName)
 
   result <- getNodes(m, includePredictive = FALSE, latentOnly = TRUE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_length(result, 1)
   expect_equal(
     result[[which(resultNames == "mu")]]$indexRanges,
@@ -345,7 +345,7 @@ test_that("getNodes with data or predictive works", {
   )
 
   result <- getNodes(m, includePredictive = FALSE, topOnly = TRUE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_length(result, 2)
   expect_equal(
     result[[which(resultNames == "mu0")]]$indexRanges,
@@ -357,7 +357,7 @@ test_that("getNodes with data or predictive works", {
   )
 
   result <- getNodes(m, predictiveOnly = TRUE, latentOnly = TRUE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_length(result, 1)
   expect_equal(
     result[[which(resultNames == "mu")]]$indexRanges,
@@ -365,7 +365,7 @@ test_that("getNodes with data or predictive works", {
   )
 
   result <- getNodes(m, predictiveOnly = TRUE, topOnly = TRUE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_length(result, 2)
   expect_equal(
     result[[which(resultNames == "mu")]]$indexRanges,
@@ -390,7 +390,7 @@ test_that("getNodes with data or predictive works", {
 
   ## Includes nodes that have any data elements.
   result <- getNodes(m, dataOnly = TRUE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_length(result, 1)
   expect_identical(result[[which(resultNames == "y")]]$boolExternalIndexRanges, c(TRUE, FALSE))
   expect_equal(
@@ -399,7 +399,7 @@ test_that("getNodes with data or predictive works", {
   )
 
   result <- getNodes(m, predictiveOnly = TRUE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_length(result, 1)
   expect_identical(result[[which(resultNames == "y")]]$boolExternalIndexRanges, c(FALSE, FALSE))
   expect_identical(result[[which(resultNames == "y")]]$indexSlotToRange, c(2L, 1L))
@@ -413,7 +413,7 @@ test_that("getNodes with data or predictive works", {
   ## CHECK: this returns `y[idx1, 1:3]`, for idx1 in 1:3 because part of all three nodes
   ## is nondata. Not sure this is what we want.
   result <- getNodes(m, includeData = FALSE, endOnly = TRUE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_length(result, 1)
   expect_identical(result[[which(resultNames == "y")]]$boolExternalIndexRanges, c(TRUE, FALSE))
   expect_equal(
@@ -422,7 +422,7 @@ test_that("getNodes with data or predictive works", {
   )
 
   result <- getNodes(m, includePredictive = FALSE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_length(result, 2)
   expect_identical(result[[which(resultNames == "y")]]$boolExternalIndexRanges, c(TRUE, FALSE))
   expect_equal(
@@ -431,7 +431,7 @@ test_that("getNodes with data or predictive works", {
   )
 
   result <- getNodes(m, nodes = "y[2,2]", dataOnly = TRUE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_identical(result[[which(resultNames == "y")]]$boolExternalIndexRanges, c(FALSE, FALSE))
   expect_identical(result[[which(resultNames == "y")]]$indexSlotToRange, c(2L, 1L))
   expect_equal(
@@ -444,7 +444,7 @@ test_that("getNodes with data or predictive works", {
   expect_null(getNodes(m, nodes = "y[4,2]", dataOnly = TRUE))
 
   result <- getNodes(m, nodes = "y[4,2]", predictiveOnly = TRUE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_identical(result[[which(resultNames == "y")]]$boolExternalIndexRanges, c(FALSE, FALSE))
   expect_identical(result[[which(resultNames == "y")]]$indexSlotToRange, c(2L, 1L))
   expect_equal(
@@ -455,7 +455,7 @@ test_that("getNodes with data or predictive works", {
   expect_null(getNodes(m, nodes = "y[1,2]", includeData = FALSE))
 
   result <- getNodes(m, nodes = "y[1,2]", includePredictive = FALSE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_identical(result[[which(resultNames == "y")]]$boolExternalIndexRanges, c(FALSE, FALSE))
   expect_identical(result[[which(resultNames == "y")]]$indexSlotToRange, c(2L, 1L))
   expect_equal(
@@ -468,7 +468,7 @@ test_that("getNodes with data or predictive works", {
   expect_null(getNodes(m, nodes = "y[2,2]", includeData = FALSE))
 
   result <- getNodes(m, nodes = "y[2,2]", includePredictive = FALSE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_identical(result[[which(resultNames == "y")]]$boolExternalIndexRanges, c(FALSE, FALSE))
   expect_identical(result[[which(resultNames == "y")]]$indexSlotToRange, c(2L, 1L))
   expect_equal(
@@ -477,7 +477,7 @@ test_that("getNodes with data or predictive works", {
   )
 
   result <- getNodes(m, nodes = "y[4,2]", includeData = FALSE)
-  resultNames <- sapply(result, nimbleModel:::getVarName)
+  resultNames <- sapply(result, getVarName)
   expect_identical(result[[which(resultNames == "y")]]$boolExternalIndexRanges, c(FALSE, FALSE))
   expect_identical(result[[which(resultNames == "y")]]$indexSlotToRange, c(2L, 1L))
   expect_equal(

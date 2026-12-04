@@ -42,7 +42,7 @@ update_model_calc_methods_LAT <- function(code, symTab, auxEnv, info) {
     setValues_nodes = "void"
   )
   code$name <- method
-  code$type <- nCompiler:::type2symbol(!!returnType)
+  code$type <- nCompiler::type2symbol(!!returnType)
   invisible(NULL)
 }
 
@@ -119,11 +119,11 @@ modelBase_nClass <- nClass(
         dataVarIndices <- names(modelDef$constants) %in% modelDef$varNames & !names(modelDef$constants) %in% names(allData) # don't overwrite anything in 'allData'
         # TODO: revise messaging below using new nimbleModel messaging system.
         if (sum(names(modelDef$constants) %in% names(allData))) {
-          messageIfVerbose("  [Note] Found the same variable(s) in both 'data' and 'constants'; using variable(s) from 'data'.\n")
+          nMessage("Found the same variable(s) in both 'data' and 'constants'; using variable(s) from 'data'.", level = INFO)
         }
         if (sum(dataVarIndices)) {
           allData <- c(allData, modelDef$constants[dataVarIndices])
-          messageIfVerbose("  [Note] Adding '", paste(names(modelDef$constants)[dataVarIndices], collapse = ", "), "' as data for building model.")
+          nMessage("Adding '", paste(names(modelDef$constants)[dataVarIndices], collapse = ", "), "' as data for building model.", level = INFO)
         }
         # To-do: possibly build these elsewhere, or make them lazy build-on-demand.
         makeDataRules(allData)
@@ -259,7 +259,7 @@ modelBase_nClass <- nClass(
       if (is.null(nodeRange$decl)) {
         return(NA)
       } # RHSonly
-      return(nimbleModel:::getDimension(nodeRange$decl$distributionName, params, valueOnly, includeParams))
+      return(nimbleModel::getDimension(nodeRange$decl$distributionName, params, valueOnly, includeParams))
     },
     isStoch = function(nodeRanges) {
       if (!is.list(nodeRanges)) {
@@ -294,7 +294,7 @@ modelBase_nClass <- nClass(
       }
       RHSonly <- sapply(nodeRanges, function(x) is.null(x$decl))
       result <- rep(NA, length(RHSonly))
-      result[!RHSonly] <- sapply(nodeRanges[!RHSonly], function(x) nimbleModel:::isDiscrete(x$decl$distributionName))
+      result[!RHSonly] <- sapply(nodeRanges[!RHSonly], function(x) nimbleModel::isDiscrete(x$decl$distributionName))
       return(result)
     },
     isMultivariate = function(nodeRanges) {
@@ -559,7 +559,7 @@ modelBase_nClass <- nClass(
       # No nodes means the whole model.
       instrList <- if (missing(instr)) makeAllNodesInstrList(self) else makeInstrList(self, instr)
       if (isCompiled()) {
-        if (inherits(instrList, "RinstrList") || !nCompiler:::isCompiled(instrList)) {
+        if (inherits(instrList, "RinstrList") || !nCompiler::isCompiled(instrList)) {
           instrList <- makeCompiledInstrList(instrList)
         }
         return(self[[fn_cpp]](instrList))
@@ -594,7 +594,7 @@ modelBase_nClass <- nClass(
         return(invisible(NULL))
       }
       if (isCompiled()) {
-        if (inherits(instrList, "RinstrList") || !nCompiler:::isCompiled(instrList)) {
+        if (inherits(instrList, "RinstrList") || !nCompiler::isCompiled(instrList)) {
           instrList <- makeCompiledInstrList(instrList)
         }
         self$simulate_impl(instrList)
@@ -616,7 +616,7 @@ modelBase_nClass <- nClass(
         paramID <- param
       } else if (is.character(param)) {
         if (isCompiled()) {
-          one_instr <- if (nCompiler:::isCompiled(first_instr)) first_instr else makeCompiledInstr(first_instr)
+          one_instr <- if (nCompiler::isCompiled(first_instr)) first_instr else makeCompiledInstr(first_instr)
           paramID <- self$getParamID_impl(one_instr, param)
         } else {
           paramID <- declFunList[[first_instr$declID]]$getParamID(param)
@@ -631,7 +631,7 @@ modelBase_nClass <- nClass(
       instrList <- makeInstrList(self, instr)
       first_instr <- instrList$instr_nList[[1]]
       if (isCompiled()) {
-        one_instr <- if (nCompiler:::isCompiled(first_instr)) first_instr else makeCompiledInstr(first_instr)
+        one_instr <- if (nCompiler::isCompiled(first_instr)) first_instr else makeCompiledInstr(first_instr)
       }
       if (is.numeric(input_paramID)) {
         paramID <- input_paramID
@@ -657,7 +657,7 @@ modelBase_nClass <- nClass(
       first_instr <- instrList$instr_nList[[1]]
       boundID <- bound_to_boundID(boundID, "getBound")
       if (isCompiled()) {
-        one_instr <- if (nCompiler:::isCompiled(first_instr)) first_instr else makeCompiledInstr(first_instr)
+        one_instr <- if (nCompiler::isCompiled(first_instr)) first_instr else makeCompiledInstr(first_instr)
         return(self$getBound_impl(one_instr, boundID))
       }
       declFunList[[first_instr$declID]]$getBound(first_instr, boundID)
@@ -667,7 +667,7 @@ modelBase_nClass <- nClass(
     calc_indexed_op = function(instr, step, fn, fn_cpp, includeData = TRUE) {
       instrList <- makeInstrList(self, instr, includeData = includeData)
       if (isCompiled()) {
-        if (inherits(instrList, "RinstrList") || !nCompiler:::isCompiled(instrList)) {
+        if (inherits(instrList, "RinstrList") || !nCompiler::isCompiled(instrList)) {
           instrList <- makeCompiledInstrList(instrList)
         }
         return(self[[fn_cpp]](instrList, step))
@@ -704,7 +704,7 @@ modelBase_nClass <- nClass(
         stop("getParam_indexed: argument `paramID` must be an integer paramID or a character param name.")
       }
       if (isCompiled()) {
-        if (inherits(instrList, "RinstrList") || !nCompiler:::isCompiled(instrList)) {
+        if (inherits(instrList, "RinstrList") || !nCompiler::isCompiled(instrList)) {
           instrList <- makeCompiledInstrList(instrList)
         }
         return(self$getParam_indexed_impl(instrList, i, paramID))
@@ -715,7 +715,7 @@ modelBase_nClass <- nClass(
       boundID <- bound_to_boundID(boundID, "getBound_indexed")
       instrList <- makeInstrList(self, instrList)
       if (isCompiled()) {
-        if (inherits(instrList, "RinstrList") || !nCompiler:::isCompiled(instrList)) {
+        if (inherits(instrList, "RinstrList") || !nCompiler::isCompiled(instrList)) {
           instrList <- makeCompiledInstrList(instrList)
         }
         return(self$getBound_indexed_impl(instrList, i, boundID))
@@ -734,7 +734,7 @@ modelBase_nClass <- nClass(
       check_values_node_input(self, instrList)
       instrList <- makeInstrList(self, instrList)
       if (isCompiled()) {
-        if (inherits(instrList, "RinstrList") || !nCompiler:::isCompiled(instrList)) {
+        if (inherits(instrList, "RinstrList") || !nCompiler::isCompiled(instrList)) {
           instrList <- makeCompiledInstrList(instrList)
         }
         self$setValues_indexed_impl(instrList, i, as.numeric(value))
@@ -751,7 +751,7 @@ modelBase_nClass <- nClass(
       check_values_node_input(self, instrList)
       instrList <- makeInstrList(self, instrList)
       if (isCompiled()) {
-        if (inherits(instrList, "RinstrList") || !nCompiler:::isCompiled(instrList)) {
+        if (inherits(instrList, "RinstrList") || !nCompiler::isCompiled(instrList)) {
           instrList <- makeCompiledInstrList(instrList)
         }
         return(self$getValues_nodes_impl(instrList))
@@ -763,7 +763,7 @@ modelBase_nClass <- nClass(
       instrList <- makeInstrList(self, instrList)
       value <- as.numeric(value)
       if (isCompiled()) {
-        if (inherits(instrList, "RinstrList") || !nCompiler:::isCompiled(instrList)) {
+        if (inherits(instrList, "RinstrList") || !nCompiler::isCompiled(instrList)) {
           instrList <- makeCompiledInstrList(instrList)
         }
         self$setValues_nodes_impl(instrList, value)

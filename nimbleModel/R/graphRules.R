@@ -503,7 +503,7 @@ applyGraphRule <- function(fromVarRange, rule, varName = NULL, removeDuplicates 
 
   # For complicated crossing we first set up the fully-crossed inputs.
   if (complicatedCrossing) {
-    messageIfVerbose("  [Note] applyGraphRule: Detected that not all indices in an `indexRange` are used in an `indexRule` that uses that `indexRange`, so fully crossing all inputs.")
+    nMessage("`applyGraphRule`: Detected that not all indices in an `indexRange` are used in an `indexRule` that uses that `indexRange`, so fully crossing all inputs.", level = INFO)
     result <- fromVarRange$extractIndexRange(seq_len(numFromIndexSlots))
     fromVarRange <- varRangeClass$new(list(result))
     numIndexRanges <- 1

@@ -1,5 +1,6 @@
 # Determine nodes of interest, potentially of particular types.
 # Incorporates functionality formerly in `getNodeNames` and `expandNodeNames`
+#' @export
 getNodes <- function(model, nodes,
                      determOnly = FALSE, stochOnly = FALSE,
                      includeData = TRUE, dataOnly = FALSE,
@@ -15,11 +16,11 @@ getNodes <- function(model, nodes,
   # A single nodeRange can have elements that don't share a sortID when converted to calcRange representation,
   # so we can't sort nodeRanges.
   if (.sort && !nodesAsChars) {
-    warning("`.sort=TRUE` is provided only for back compatibility and requires the use of character representations of nodes")
+    nMessage("`.sort=TRUE` is provided only for back compatibility and requires the use of character representations of nodes", level = WARN)
   }
   # Similarly for scalar components.
   if (returnScalarComponents && !nodesAsChars) {
-    warning("`returnScalarComponents=TRUE` requires the use of character representations of nodes")
+    nMessage("`returnScalarComponents=TRUE` requires the use of character representations of nodes", level = WARN)
     nodesAsChars <- TRUE
   }
 
@@ -223,6 +224,7 @@ taggedClass <- R6Class(
   )
 )
 
+#' @export
 getDependencies <- function(model, nodes, omit = NULL,
                             self = TRUE, determOnly = FALSE, stochOnly = FALSE,
                             includeData = TRUE, dataOnly = FALSE,
@@ -244,6 +246,7 @@ getDependencies <- function(model, nodes, omit = NULL,
   )
 }
 
+#' @export
 getParents <- function(model, nodes, omit = NULL,
                        self = FALSE, determOnly = FALSE, stochOnly = FALSE,
                        includeData = TRUE, dataOnly = FALSE,
@@ -284,7 +287,7 @@ aggregate_nodes <- function(nodeSet) {
   declIDs <- unlist(declIDs[!nullCases])
   names(nodeSet) <- declIDs
   nodeIDs <- lapply(nodeSet, \(x) x$getIDs())
-  IDsByDecl <- lapply(split(nodeIDs, declIDs), \(x) unique(nimbleModel:::flatten(x)))
+  IDsByDecl <- lapply(split(nodeIDs, declIDs), \(x) unique(flatten(x)))
   IDsByDecl <- IDsByDecl[unique(declIDs)] # Try to keep in order provided.
   nms <- names(IDsByDecl)
   newNodeSet <- lapply(seq_along(IDsByDecl), \(i) {
@@ -347,7 +350,7 @@ setdiff_nodes <- function(nodeSet1, nodeSet2) {
 
   nodeIDs1 <- lapply(nodeSet1, \(x) x$getIDs())
   nodeIDs2 <- lapply(nodeSet2, \(x) x$getIDs())
-  excludeNodeIDs <- lapply(split(nodeIDs2, declIDs2), \(x) unique(nimbleModel:::flatten(x)))
+  excludeNodeIDs <- lapply(split(nodeIDs2, declIDs2), \(x) unique(flatten(x)))
   newNodeSet1 <- list()
   length(newNodeSet1) <- length(nodeSet1)
   for (i in seq_along(nodeSet1)) {
@@ -368,7 +371,7 @@ getConditionallyIndependentSets <- function(model, nodes, givenNodes, omit = NUL
   nodesProvided <- !missing(nodes)
   givenProvided <- !missing(givenNodes)
   if (returnScalarComponents && !nodesAsChars) {
-    warning("`returnScalarComponents=TRUE` requires the use of character representations of nodes")
+    nMessage("`returnScalarComponents=TRUE` requires the use of character representations of nodes", level = WARN)
     nodesAsChars <- TRUE
   }
 
@@ -475,7 +478,7 @@ getConditionallyIndependentSets <- function(model, nodes, givenNodes, omit = NUL
 
   if (nodesAsChars) {
     if (returnScalarComponents) {
-      sets <- lapply(sets, \(set) nimbleModel:::flatten(lapply(set, \(x) x$toVarRange()$toVarChars(expandScalars = TRUE))))
+      sets <- lapply(sets, \(set) flatten(lapply(set, \(x) x$toVarRange()$toVarChars(expandScalars = TRUE))))
     } else {
       sets <- lapply(sets, \(set) flatten(lapply(set, \(x) x$toNodeChars())))
     }
@@ -585,7 +588,7 @@ setupMargNodes <- function(model, paramNodes, randomEffectsNodes, calcNodes,
   if (reProvided) {
     if (check && !allowDiscreteLatent) {
       if (any(model$isDiscrete(randomEffectsNodes))) {
-        messageIfVerbose("  [Warning] Some elements of `randomEffectsNodes` follow discrete distributions. That is likely to cause problems.")
+        nMessage("Some elements of `randomEffectsNodes` follow discrete distributions. That is likely to cause problems.", level = WARN)
       }
     }
   }
@@ -642,10 +645,7 @@ setupMargNodes <- function(model, paramNodes, randomEffectsNodes, calcNodes,
       latentDiscrete <- model$isDiscrete(latentNodes)
       if (any(latentDiscrete)) {
         if ((!reProvided) && check) {
-          messageIfVerbose(
-            "  [Note] In trying to determine default `randomEffectsNodes`, there are some nodes\n",
-            "         that follow discrete distributions. These will be omitted."
-          )
+          nMessage("In trying to determine default `randomEffectsNodes`, there are some nodes that follow discrete distributions. These will be omitted.", level = INFO)
         }
         latentNodes <- latentNodes[!latentDiscrete]
       }
@@ -708,14 +708,10 @@ setupMargNodes <- function(model, paramNodes, randomEffectsNodes, calcNodes,
     if (length(reCheck)) {
       errorNodes <- head(reCheck, n = 4)
       if (length(reCheck) > 4) moreText <- ", .." else moreText <- ""
-      messageIfVerbose(
-        "  [Warning] There are some random effects (latent states) in the model that look like\n",
-        "            they should be included for the provided (or default) `paramNodes`,\n",
-        "            but are not included in `randomEffectsNodes`:\n",
-        "            ", paste0(sapply(errorNodes, \(node) node$toChar()), collapse = "; "), moreText, ".\n",
-        "            To silence this warning, one can usually include `check = FALSE`\n",
-        "            (potentially in the control list) for the algorithm or as\n",
-        "            an argument to `setupMargNodes`."
+      nMessage("There are some random effects (latent states) in the model that look like they should be included for the provided (or default) `paramNodes` but are not included in `randomEffectsNodes`: ",
+        paste0(sapply(errorNodes, \(node) node$toChar()), collapse = "; "), moreText,
+        ". To silence this warning, one can usually include `check = FALSE` (potentially in the control list) for the algorithm or as an argument to `setupMargNodes`.",
+        level = WARN
       )
     }
     # Second check is for random effects that were included but look unnecessary
@@ -733,14 +729,11 @@ setupMargNodes <- function(model, paramNodes, randomEffectsNodes, calcNodes,
       if (length(reCheck)) {
         errorNodes <- head(reCheck, n = 4)
         if (length(reCheck) > 4) moreText <- ", .." else moreText <- ""
-        extraMsg <- if (isTRUE(getNimbleModelOption("includeUnneededLatents"))) "" else "            They will be omitted, but one can force inclusion with\n            `nimbleOptions(includeUnneededLatents=TRUE)`.\n"
-        messageIfVerbose(
-          "  [Warning] There are some `randomEffectsNodes` provided that look like\n",
-          "            they are not needed for the provided (or default) `paramNodes`:\n",
-          "            ", paste0(sapply(errorNodes, \(node) node$toChar()), collapse = "; "), moreText, ".\n", extraMsg,
-          "            To silence this warning, one can usually include `check = FALSE`\n",
-          "            (potentially in the control list) for the algorithm or as\n",
-          "            an argument to `setupMargNodes`."
+        extraMsg <- if (isTRUE(getNimbleModelOption("includeUnneededLatents"))) "" else "They will be omitted, but one can force inclusion with `setNimbleModelOption('includeUnneededLatents', TRUE)`. " # TODO: Should this be a nimbleModel or nimble2 option?
+        nMessage("There are some `randomEffectsNodes` provided that look like they are not needed for the provided (or default) `paramNodes`: ",
+          paste0(sapply(errorNodes, \(node) node$toChar()), collapse = "; "), moreText, ". ", extraMsg,
+          "To silence this warning, one can usually include `check = FALSE` (potentially in the control list) for the algorithm or as an argument to `setupMargNodes`.",
+          level = WARN
         )
         if (!isTRUE(getNimbleModelOption("includeUnneededLatents"))) {
           randomEffectsNodes <- setdiff_nodes(randomEffectsNodes, reCheck)
@@ -766,14 +759,10 @@ setupMargNodes <- function(model, paramNodes, randomEffectsNodes, calcNodes,
     if (length(calcCheck)) {
       errorNodes <- head(calcCheck, n = 4)
       if (length(calcCheck) > 4) moreText <- ", .." else moreText <- ""
-      messageIfVerbose(
-        "  [Warning] There are some model nodes that look like they should be\n",
-        "            included in the `calcNodes` because\n",
-        "            they are dependencies of some `randomEffectsNodes`: \n",
-        "            ", paste0(sapply(errorNodes, \(node) node$toChar()), collapse = "; "), moreText, ".\n",
-        "            To silence this warning, one can usually include `check = FALSE`\n",
-        "            (potentially in the control list) for the algorithm or as\n",
-        "            an argument to `setupMargNodes`."
+      nMessage("There are some model nodes that look like they should be included in the `calcNodes` because they are dependencies of some `randomEffectsNodes`: ",
+        paste0(sapply(errorNodes, \(node) node$toChar()), collapse = "; "), moreText,
+        ". To silence this warning, one can usually include `check = FALSE` (potentially in the control list) for the algorithm or as an argument to `setupMargNodes`.",
+        level = WARN
       )
     }
     # Second check is for calcNodes that look unnecessary
@@ -800,13 +789,10 @@ setupMargNodes <- function(model, paramNodes, randomEffectsNodes, calcNodes,
     if (length(errorNodes)) {
       outErrorNodes <- head(errorNodes, n = 4)
       if (length(errorNodes) > 4) moreText <- ", .." else moreText <- ""
-      messageIfVerbose(
-        "  [Warning] There are some `calcNodes` provided that look like\n",
-        "            they are not needed for the provided (or default) `randomEffectsNodes`:\n",
-        "            ", paste0(sapply(outErrorNodes, \(node) node$toChar()), collapse = "; "), moreText, ".\n",
-        "            To silence this warning, one can usually include `check = FALSE`\n",
-        "            (potentially in the control list) for the algorithm or as\n",
-        "            an argument to `setupMargNodes`."
+      nMessage("There are some `calcNodes` provided that look like they are not needed for the provided (or default) `randomEffectsNodes`: ",
+        paste0(sapply(outErrorNodes, \(node) node$toChar()), collapse = "; "), moreText,
+        ". To silence this warning, one can usually include `check = FALSE` (potentially in the control list) for the algorithm or as an argument to `setupMargNodes`.",
+        level = WARN
       )
     }
   }
@@ -839,7 +825,7 @@ setupMargNodes <- function(model, paramNodes, randomEffectsNodes, calcNodes,
   }
   if (calcOtherProvided) {
     if ((length(calcNodesOther) > 0) && !any(model$isStoch(calcNodesOther))) {
-      messageIfVerbose("  [Warning] There are no stochastic nodes in the `calcNodesOther` provided for Laplace or AGHQ approximation.")
+      nMessage("There are no stochastic nodes in the `calcNodesOther` provided for Laplace or AGHQ approximation.", level = WARN)
     }
   }
   if (!calcOtherProvided) {
@@ -855,13 +841,10 @@ setupMargNodes <- function(model, paramNodes, randomEffectsNodes, calcNodes,
         missingStochNodes <- calcOtherCheck[missingStochNodesInds]
         errorNodes <- head(missingStochNodes, n = 4)
         if (length(missingStochNodes) > 4) moreText <- ", .." else moreText <- ""
-        messageIfVerbose(
-          "  [Warning] There are some model nodes (stochastic) that look like they should be\n",
-          "            included in the `calcNodesOther` for parts of the likelihood calculation\n",
-          "            outside of Laplace or AGHQ approximation: \n",
-          "            ", paste0(sapply(outErrorNodes, \(node) node$toChar()), collapse = "; "), moreText, ".\n",
-          "            To silence this warning, include `check = FALSE` in the control list\n",
-          "            to `buildLaplace` or as an argument to `setupMargNodes`."
+        nMessage("There are some model nodes (stochastic) that look like they should be included in the `calcNodesOther` for parts of the likelihood calculation outside of Laplace or AGHQ approximation: ",
+          paste0(sapply(outErrorNodes, \(node) node$toChar()), collapse = "; "), moreText,
+          ". To silence this warning, include `check = FALSE` in the control list `buildLaplace` or as an argument to `setupMargNodes`.",
+          level = WARN
         )
       }
     }
@@ -890,13 +873,10 @@ setupMargNodes <- function(model, paramNodes, randomEffectsNodes, calcNodes,
     if (length(errorNodes)) {
       outErrorNodes <- head(errorNodes, n = 4)
       if (length(errorNodes) > 4) moreText <- ", .." else moreText <- ""
-      messageIfVerbose(
-        "  [Warning] There are some nodes provided in `calcNodesOther` that look like\n",
-        "            they are not needed for parts of the likelihood calculation\n",
-        "            outside of Laplace or AGHQ approximation: \n",
-        "            ", paste0(sapply(outErrorNodes, \(node) node$toChar()), collapse = "; "), moreText, ".\n",
-        "            To silence this warning, include `check = FALSE` in the control list\n",
-        "            to `buildLaplace` or as an argument to `setupMargNodes`."
+      nMessage("There are some nodes provided in `calcNodesOther` that look like they are not needed for parts of the likelihood calculation outside of Laplace or AGHQ approximation: ",
+        paste0(sapply(outErrorNodes, \(node) node$toChar()), collapse = "; "), moreText,
+        ". To silence this warning, include `check = FALSE` in the control list to `buildLaplace` or as an argument to `setupMargNodes`.",
+        level = WARN
       )
     }
   }
@@ -983,7 +963,7 @@ splitLatents <- function(model, paramNodes, latentNodes, calcNodes, calcNodesOth
   )
   if (missing(paramNodes) && missing(latentNodes)) {
     if (!missing(calcNodes) || !missing(calcNodesOther)) {
-      messageIfVerbose("   [Note] Ignoring provide `calcNodes` and `calcNodesOther` because `paramNodes` and `latentNodes` not provided and are being determined automatically.")
+      nMessage("Ignoring provide `calcNodes` and `calcNodesOther` because `paramNodes` and `latentNodes` not provided and are being determined automatically.", level = INFO)
     }
     paramNodes <- margNodes$paramNodes
     latentNodes <- margNodes$randomEffectsNodes

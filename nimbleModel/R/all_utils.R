@@ -1,3 +1,16 @@
+#' @import nCompiler
+NULL
+
+#' @importFrom logger DEBUG
+#' @importFrom logger ERROR
+#' @importFrom logger FATAL
+#' @importFrom logger INFO
+#' @importFrom logger OFF
+#' @importFrom logger SUCCESS
+#' @importFrom logger TRACE
+#' @importFrom logger WARN
+NULL
+
 dimOrLength <- function(obj, scalarize = FALSE) {
   if (scalarize) {
     if (length(obj) == 1) {
@@ -139,7 +152,7 @@ deparse <- function(...) {
 # are cases where not modifying the nlines behavior may be best.
 safeDeparse <- function(..., warn = FALSE) {
   out <- deparse(...)
-  if (TRUE) { # TODO: nimbleModelOptions('useSafeDeparse')) {
+  if (getNimbleModelOption("useSafeDeparse")) {
     dotArgs <- list(...)
     if ("nlines" %in% names(dotArgs)) {
       nlines <- dotArgs$nlines
@@ -148,38 +161,12 @@ safeDeparse <- function(..., warn = FALSE) {
     }
     if (nlines != -1L && length(out) > nlines) {
       if (warn) {
-        messageIfVerbose("  [Note] safeDeparse: truncating deparse output to ", nlines, " lines.")
+        nMessage("safeDeparse: truncating deparse output to ", nlines, " lines.", level = INFO)
       }
       out <- out[1:nlines]
     }
   }
   return(out)
-}
-
-#' @export
-messageIfVerbose <- function(...) {
-  if (getNimbleModelOption("verbose")) message(...)
-}
-
-
-# Temporarily here as need for initial testing of processing.
-# Mis-named now as it also allows for nFunctions.
-is.rcf <- function(x, inputIsName = FALSE, where = -1) {
-  if (inputIsName) {
-    x <- get(x, pos = where)
-  }
-  if (inherits(x, "nfMethodRC") || inherits(x, "nFunction")) {
-    return(TRUE)
-  }
-  if (is.function(x)) {
-    if (is.null(environment(x))) {
-      return(FALSE)
-    }
-    if (exists("nfMethodRCobject", envir = environment(x), inherits = FALSE)) {
-      return(TRUE)
-    }
-  }
-  return(FALSE)
 }
 
 nimbleUniqueID <- labelFunctionCreator("UID")
@@ -197,11 +184,3 @@ evalNumeric <- function(expr) {
   }
   return(expr)
 }
-
-#' @importFrom nCompiler nC
-#' @export
-nCompiler::nC
-
-#' @importFrom nCompiler nMul
-#' @export
-nCompiler::nMul

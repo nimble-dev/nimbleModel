@@ -1,7 +1,3 @@
-library(testthat)
-library(nimbleModel)
-library(nCompiler)
-
 message("multiCopier needs to handle single and blank indices.")
 
 test_that("multiCopier basics works", {
@@ -29,8 +25,8 @@ test_that("multiCopier basics works", {
 
   nf <- nClass(
     Cpublic = list(
-      m = "nimbleModel:::modelBase_nClass()",
-      multCopy = "nimbleModel:::multiCopier_nClass()",
+      m = "modelBase_nClass()",
+      multCopy = "multiCopier_nClass()",
       init = nFunction(
         function() {
           multCopy$init(m)
@@ -94,8 +90,8 @@ test_that("multiCopier getValues_indexed and setValues_indexed work, compiled", 
 
   nf <- nClass(
     Cpublic = list(
-      m = "nimbleModel:::modelBase_nClass()",
-      multCopy = "nimbleModel:::multiCopier_nClass()",
+      m = "modelBase_nClass()",
+      multCopy = "multiCopier_nClass()",
       init = nFunction(function() {
         multCopy$init(m)
       }),

@@ -1,4 +1,3 @@
-#' @export
 declFunBase_nClass <- nClass(
   classname = "declFunBase_nClass",
   Rpublic = list(
@@ -78,7 +77,7 @@ declFunBase_nClass <- nClass(
     getParam = function(instr, paramID) {
       fi <- first_idx(instr)
       if (fi$multiple) {
-        warning("getParam: instr covers more than one node; using the first node only.")
+        nMessage("`getParam`: `instr` covers more than one node; using the first node only.", level = WARN)
       }
       getParam_one(fi$idx, paramID)
     },
@@ -86,7 +85,7 @@ declFunBase_nClass <- nClass(
     getBound = function(instr, boundID) {
       fi <- first_idx(instr)
       if (fi$multiple) {
-        warning("getBound: instr covers more than one node; using the first node only.")
+        nMessage("`getBound`: `instr` covers more than one node; using the first node only.", level = WARN)
       }
       getBound_one(fi$idx, boundID)
     },

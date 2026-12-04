@@ -1,7 +1,7 @@
 context("indexConstraint")
 
 test_that("indexConstraint", {
-  constraint <- nimbleModel:::newIndexConstraint_fromSimple(3, 1, list())
+  constraint <- newIndexConstraint_fromSimple(3, 1, list())
 
   expect_equal(constraint, indexConstraintScalarClass$new(3, 1))
   expect_true(constraint$check(newIndexRange(3)))
@@ -17,7 +17,7 @@ test_that("indexConstraint", {
     c(FALSE, FALSE)
   )
 
-  constraint <- nimbleModel:::newIndexConstraint_fromSimple(quote(2:4), 1, list())
+  constraint <- newIndexConstraint_fromSimple(quote(2:4), 1, list())
   expect_equal(constraint, indexConstraintSequenceClass$new(2, 4, 1))
   expect_true(constraint$check(newIndexRange(3)))
   expect_false(constraint$check(newIndexRange(5)))
@@ -32,7 +32,7 @@ test_that("indexConstraint", {
     c(FALSE, FALSE)
   )
 
-  constraint <- nimbleModel:::newIndexConstraint_fromSimple(quote(c(2, 4)), 1, list())
+  constraint <- newIndexConstraint_fromSimple(quote(c(2, 4)), 1, list())
   expect_equal(constraint, indexConstraintMatrix1dClass$new(c(2, 4), 1))
   expect_true(constraint$check(newIndexRange(4)))
   expect_false(constraint$check(newIndexRange(5)))
@@ -52,7 +52,7 @@ test_that("indexConstraint", {
 
   context_i <- modelContextClass$new(list(singleContext1))
 
-  constraint <- nimbleModel:::newIndexConstraint_fromUnrolling(list(f1 = quote(k[i])), 1,
+  constraint <- newIndexConstraint_fromUnrolling(list(f1 = quote(k[i])), 1,
     context_i,
     constants = list(k = c(2, 4, 7))
   )
@@ -70,7 +70,7 @@ test_that("indexConstraint", {
     c(FALSE, FALSE)
   )
 
-  constraint <- nimbleModel:::newIndexConstraint_fromUnrolling(list(f1 = quote(k[i]), f2 = quote(3 * i)), c(1, 2),
+  constraint <- newIndexConstraint_fromUnrolling(list(f1 = quote(k[i]), f2 = quote(3 * i)), c(1, 2),
     context_i,
     constants = list(k = c(2, 4, 7))
   )
@@ -94,7 +94,7 @@ test_that("checkIndexConstraints", {
   )
 
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(list(
         newIndexRange(1),
         newIndexRange(quote(2:7)),
@@ -105,7 +105,7 @@ test_that("checkIndexConstraints", {
     list(FALSE, NULL, TRUE)
   )
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(list(
         newIndexRange(2),
         newIndexRange(quote(2:7)),
@@ -116,7 +116,7 @@ test_that("checkIndexConstraints", {
     list(TRUE, NULL, TRUE)
   )
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(list(
         newIndexRange(quote(7:9)),
         newIndexRange(quote(2:7)),
@@ -127,7 +127,7 @@ test_that("checkIndexConstraints", {
     list(FALSE, NULL, TRUE)
   )
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(list(
         newIndexRange(quote(1:3)),
         newIndexRange(quote(2:7)),
@@ -138,7 +138,7 @@ test_that("checkIndexConstraints", {
     list(TRUE, NULL, TRUE)
   )
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(list(
         newIndexRange(matrix(c(3, 2, 4, 3), nrow = 2)),
         newIndexRange(quote(3:5))
@@ -148,7 +148,7 @@ test_that("checkIndexConstraints", {
     list(c(TRUE, FALSE), TRUE)
   )
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(
         list(newIndexRange(matrix(c(3, 2, 4, 2, 2, 4, 2, 5, 7),
           nrow = 3, byrow = TRUE
@@ -166,7 +166,7 @@ test_that("checkIndexConstraints", {
   )
 
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(list(
         newIndexRange(1),
         newIndexRange(quote(2:7)),
@@ -177,7 +177,7 @@ test_that("checkIndexConstraints", {
     list(FALSE, NULL, TRUE)
   )
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(list(
         newIndexRange(2),
         newIndexRange(quote(2:7)),
@@ -188,7 +188,7 @@ test_that("checkIndexConstraints", {
     list(TRUE, NULL, TRUE)
   )
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(list(
         newIndexRange(quote(7:9)),
         newIndexRange(quote(2:7)),
@@ -199,7 +199,7 @@ test_that("checkIndexConstraints", {
     list(FALSE, NULL, TRUE)
   )
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(list(
         newIndexRange(quote(1:3)),
         newIndexRange(quote(2:7)),
@@ -210,7 +210,7 @@ test_that("checkIndexConstraints", {
     list(TRUE, NULL, TRUE)
   )
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(list(
         newIndexRange(matrix(c(3, 2, 4, 3), nrow = 2)),
         newIndexRange(quote(3:5))
@@ -221,7 +221,7 @@ test_that("checkIndexConstraints", {
   )
   ## Extract multiple columns from matrix range and apply constraints and combine.
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(
         list(newIndexRange(matrix(c(3, 2, 4, 2, 2, 4, 2, 5, 7),
           nrow = 3, byrow = TRUE
@@ -245,7 +245,7 @@ test_that("checkIndexConstraints", {
 
   ## Two input ranges on the matrix constraint; ranges are crossed and result duplicated.
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(list(
         newIndexRange(1),
         newIndexRange(3:5),
@@ -257,7 +257,7 @@ test_that("checkIndexConstraints", {
     list(FALSE, expResult, NULL, expResult)
   )
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(list(
         newIndexRange(2:4),
         newIndexRange(3:5),
@@ -270,7 +270,7 @@ test_that("checkIndexConstraints", {
   )
 
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(
         list(
           newIndexRange(matrix(c(2, 3, 3, 2), ncol = 2)),
@@ -286,7 +286,7 @@ test_that("checkIndexConstraints", {
   )
   ## Input multi-slot range covers two constraints, but only one of the slots in the matrix constraint.
   expect_error(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(
         list(
           newIndexRange(matrix(c(2, 9, 2, 4, 3, 5), ncol = 2, byrow = TRUE)),
@@ -303,7 +303,7 @@ test_that("checkIndexConstraints", {
   ## Input multi-slot range covers only one constraint (and an unconstrained slot).
   expResult <- c(FALSE, TRUE, rep(FALSE, 6))
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(
         list(
           newIndexRange(2),
@@ -318,7 +318,7 @@ test_that("checkIndexConstraints", {
   )
   ## Input range covers all slots.
   expect_identical(
-    nimbleModel:::checkIndexConstraints(
+    checkIndexConstraints(
       varRangeClass$new(
         list(newIndexRange(
           matrix(c(3, 4, 3, 6, 2, 4, 3, 6, 2, 1, 3, 3, 2, 2, 3, 3, 2, 4, 3, 9), ncol = 4, byrow = TRUE)

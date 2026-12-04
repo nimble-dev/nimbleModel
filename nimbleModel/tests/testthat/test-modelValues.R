@@ -1,6 +1,3 @@
-# library(nCompiler)
-# library(nimbleModel)
-
 # Expected result of as.list(mv, iterationAsLastIndex = TRUE) from per-row lists.
 # Stacked scalars come back as a 1 x nRow matrix rather than a vector.
 stack_expected <- function(x) {
@@ -19,7 +16,7 @@ test_that("basic modelValues class works", {
       cov = list(name = "cov", nDim = 2)
     )
   )
-  mvClass <- nimbleModel:::make_modelValues_nClass(varInfo)
+  mvClass <- make_modelValues_nClass(varInfo)
 
   obj <- mvClass$new()
 
@@ -102,15 +99,15 @@ test_that("basic modelValues class works", {
   # resize and getsize are supported "natively" by opDefs.
   # single and double bracket operators for now are
   # supported for nimble2 via its keyword processing system
-  mvHolder <- nCompiler::nClass(
+  mvHolder <- nClass(
     Cpublic = list(
-      mv = "nimbleModel:::modelValuesBase_nClass()",
-      check1 = nCompiler::nFunction(
+      mv = "modelValuesBase_nClass()",
+      check1 = nFunction(
         function(m = "integerScalar") {
           resize(mv, m)
         }
       ),
-      check2 = nCompiler::nFunction(
+      check2 = nFunction(
         function() {
           return(getsize(mv))
           returnType(integerScalar())
@@ -118,7 +115,7 @@ test_that("basic modelValues class works", {
       )
     )
   )
-  comp <- nCompiler::nCompile(mvClass, mvHolder)
+  comp <- nCompile(mvClass, mvHolder)
   CmvClass <- comp$mvClass
   CmvHolder <- comp$mvHolder
   obj <- CmvClass$new()
@@ -201,16 +198,16 @@ test_that("basic modelValues class works", {
   # In direct use, we need to use value and method because the base class
   # interface does not have active bindings for the derived content like the specific variables
   expect_true(is.null(obj$mu))
-  expect_equal(nCompiler::value(obj, "mu") |> as.list(), list())
-  expect_equal(nCompiler::value(obj, "eta") |> as.list(), list())
-  expect_equal(nCompiler::method(obj, "get_sizeList")()$eta, 1) # default size for a scalar
+  expect_equal(value(obj, "mu") |> as.list(), list())
+  expect_equal(value(obj, "eta") |> as.list(), list())
+  expect_equal(method(obj, "get_sizeList")()$eta, 1) # default size for a scalar
   sizes <- list(eta = 1, mu = 2, cov = c(3, 4))
-  nCompiler::method(obj, "set_sizeList")(sizes)
-  expect_equal(nCompiler::method(obj, "get_sizeList")(), sizes)
-  nCompiler::method(obj, "resize")(3)
-  expect_equal(nCompiler::value(obj, "mu") |> as.list(), default_mu3)
-  expect_equal(nCompiler::value(obj, "cov") |> as.list(), default_cov3)
-  expect_equal(nCompiler::value(obj, "eta") |> as.list(), default_eta3)
+  method(obj, "set_sizeList")(sizes)
+  expect_equal(method(obj, "get_sizeList")(), sizes)
+  method(obj, "resize")(3)
+  expect_equal(value(obj, "mu") |> as.list(), default_mu3)
+  expect_equal(value(obj, "cov") |> as.list(), default_cov3)
+  expect_equal(value(obj, "eta") |> as.list(), default_eta3)
 
   # In S3 interface use, normal syntax should work
   # because the S3 interface functions use value() and method()
@@ -296,37 +293,37 @@ test_that("modelValues hashedID works and is invariant to equivalent cases", {
       cov = list(name = "cov", nDim = 2)
     )
   )
-  hash1 <- nimbleModel:::make_modelValues_hashID(VI1)
+  hash1 <- make_modelValues_hashID(VI1)
   VI2 <- VI1
   VI2$vars <- VI2$vars[c(3, 1, 2)]
-  hash2 <- nimbleModel:::make_modelValues_hashID(VI2)
+  hash2 <- make_modelValues_hashID(VI2)
   expect_equal(hash1, hash2)
   VI3 <- VI2
   VI3$vars <- VI3$vars |> lapply(\(x) list(x[[1]], x[[2]])) # remove names "name" and "nDim" in nested elements
-  hash3 <- nimbleModel:::make_modelValues_hashID(VI3)
+  hash3 <- make_modelValues_hashID(VI3)
   expect_equal(hash2, hash3)
   VI4 <- VI1
   VI4$vars <- VI1$vars |> lapply(\(x) list(name_oops = x[[1]], nDim = x[[2]])) # create wrong names
   expect_error(
-    nimbleModel:::make_modelValues_hashID(VI4)
+    make_modelValues_hashID(VI4)
   )
 
   VI5 <- VI1
   VI5$vars <- VI1$vars |> lapply(\(x) list(x[[2]], x[[1]])) # unnamed, with wrong types by order
   expect_error(
-    nimbleModel:::make_modelValues_hashID(VI5)
+    make_modelValues_hashID(VI5)
   )
 
   VI6 <- VI1
   VI6$vars <- VI1$vars |> lapply(\(x) list(x[[1]], x[[2]], x[[1]])) # unnamed, with wrong number of arguments
   expect_error(
-    nimbleModel:::make_modelValues_hashID(VI6)
+    make_modelValues_hashID(VI6)
   )
 
   VI7 <- VI1
   VI7$vars <- VI1$vars |> lapply(\(x) list(name = x[[1]], nDim = x[[2]], junk = x[[1]])) # named, with wrong number of arguments
   expect_error(
-    nimbleModel:::make_modelValues_hashID(VI7)
+    make_modelValues_hashID(VI7)
   )
 })
 
@@ -340,24 +337,24 @@ test_that("modelValues nClassBuilder types work in nCompiler", {
   )
 
   # example
-  # nCompiler:::type2symbol("nCompiler:::nList('integerScalar()')") |>
-  #  nCompiler:::resolveOneTBDsymbol()
+  # type2symbol("nList('integerScalar()')") |>
+  #  resolveOneTBDsymbol()
 
-  sym <- nCompiler:::type2symbol("nimbleModel:::modelValues(varInfo)") |>
+  sym <- type2symbol("modelValues(varInfo)") |>
     nCompiler:::resolveOneTBDsymbol()
 
   output <- capture_output(
     sym$print()
   )
-  hashID <- nimbleModel:::make_modelValues_hashID(varInfo)
+  hashID <- make_modelValues_hashID(varInfo)
   expect_true(grepl(hashID, output))
 
-  mvc <- nimbleModel:::modelValues(varInfo)
-  nc <- nCompiler::nClass(
+  mvc <- modelValues(varInfo)
+  nc <- nClass(
     Cpublic = list(
-      mv = "nimbleModel:::modelValues(varInfo)",
-      mvBase = "nimbleModel:::modelValuesBase_nClass()",
-      init = nCompiler::nFunction(
+      mv = "modelValues(varInfo)",
+      mvBase = "modelValuesBase_nClass()",
+      init = nFunction(
         function() {
           mv <- mvc$new()
           mvBase <- mv
@@ -366,7 +363,7 @@ test_that("modelValues nClassBuilder types work in nCompiler", {
     )
   )
 
-  comp <- nCompiler:::nCompile(nc, mvc)
+  comp <- nCompile(nc, mvc)
   obj <- comp$nc$new()
   obj$init()
   sizes <- list(mu = 2, cov = c(3, 4))
@@ -380,17 +377,17 @@ test_that("modelValues nClassBuilder types work in nCompiler", {
   obj$mv$resize(3)
   expect_equal(obj$mv$eta |> as.list(), rep(list(0), 3))
   expect_equal(obj$mv$cov |> as.list(), rep(list(matrix(0, nrow = 2, ncol = 1)), 3))
-  expect_equal(nCompiler::value(obj$mv, "cov") |> as.list(), rep(list(matrix(0, nrow = 2, ncol = 1)), 3))
+  expect_equal(value(obj$mv, "cov") |> as.list(), rep(list(matrix(0, nrow = 2, ncol = 1)), 3))
   expect_equal(obj$mv$getLength(), 3)
   expect_equal(obj$mvBase$getLength(), 3)
 
   obj$mvBase$resize(4)
   expect_equal(obj$mv$cov |> as.list(), rep(list(matrix(0, nrow = 2, ncol = 1)), 4))
-  expect_equal(nCompiler::value(obj$mv, "cov") |> as.list(), rep(list(matrix(0, nrow = 2, ncol = 1)), 4))
+  expect_equal(value(obj$mv, "cov") |> as.list(), rep(list(matrix(0, nrow = 2, ncol = 1)), 4))
   expect_equal(obj$mv$getLength(), 4)
   expect_equal(obj$mvBase$getLength(), 4)
 
-  dup_mv_unc <- nimbleModel:::modelValues(varInfo)
+  dup_mv_unc <- modelValues(varInfo)
   obj_unc <- dup_mv_unc$new()
   # Keep the default size for scalar eta.
   sizes2 <- c(obj_unc$get_sizeList()["eta"], list(mu = 3, cov = c(1, 2)))
@@ -483,10 +480,10 @@ test_that("as.matrix(modelValues) and matrix2MV work", {
   # Scalars are named without "[1]", as in nimble.
   expected_colnames <- c(
     "eta", "v1[1]", "mu[1]", "mu[2]",
-    nimbleModel:::dims_2_colnames(c(3, 4), var = "cov")
+    dims_2_colnames(c(3, 4), var = "cov")
   )
 
-  mvClass <- nimbleModel:::make_modelValues_nClass(varInfo)
+  mvClass <- make_modelValues_nClass(varInfo)
   obj <- mvClass$new()
 
   # Make an uncompiled object,
@@ -509,7 +506,7 @@ test_that("as.matrix(modelValues) and matrix2MV work", {
   expect_identical(colnames(flat$v1), "v1[1]")
   obj2 <- mvClass$new()
 
-  junk <- nimbleModel:::matrix2mv(mat, obj2)
+  junk <- matrix2mv(mat, obj2)
   expect_identical(junk, obj2)
   expect_equal(mat, obj2 |> as.matrix())
   expect_equal(obj$eta |> as.list(), obj2$eta |> as.list())
@@ -519,14 +516,14 @@ test_that("as.matrix(modelValues) and matrix2MV work", {
   # provide a way to get base class pointers
   # since this is how we'll want many algos to
   # use modelValues
-  make_mvBase <- nCompiler::nFunction(
-    function(x = "nimbleModel:::modelValuesBase_nClass()") {
+  make_mvBase <- nFunction(
+    function(x = "modelValuesBase_nClass()") {
       return(x)
-      returnType("nimbleModel:::modelValuesBase_nClass()")
+      returnType("modelValuesBase_nClass()")
     }
   )
 
-  comp <- nCompiler::nCompile(mvClass, make_mvBase, returnList = TRUE)
+  comp <- nCompile(mvClass, make_mvBase, returnList = TRUE)
 
   # Check that the compiled, specialized modelValues type works
   # as above for uncompiled.
@@ -546,14 +543,14 @@ test_that("as.matrix(modelValues) and matrix2MV work", {
   expect_equal(mat, Cmat)
   # to compiled
   Cobj2 <- comp$mvClass$new()
-  Cjunk <- nimbleModel:::matrix2mv(Cmat, Cobj2)
+  Cjunk <- matrix2mv(Cmat, Cobj2)
   expect_identical(Cjunk, Cobj2)
   expect_equal(Cmat, Cobj2 |> as.matrix())
   expect_equal(Cobj$eta |> as.list(), Cobj2$eta |> as.list())
   expect_equal(Cobj$mu |> as.list(), Cobj2$mu |> as.list())
   # to uncompiled
   length(obj2) <- 0
-  junk <- nimbleModel:::matrix2mv(Cmat, obj2)
+  junk <- matrix2mv(Cmat, obj2)
   expect_identical(junk, obj2)
   expect_equal(Cmat, obj2 |> as.matrix())
   expect_equal(Cobj$eta |> as.list(), obj2$eta |> as.list())
@@ -565,7 +562,7 @@ test_that("as.matrix(modelValues) and matrix2MV work", {
   expect_true(inherits(Cobj, "modelValues"))
   expect_true(inherits(CbaseObj, "modelValues"))
   expect_false(inherits(CbaseObj, class(Cobj)[1]))
-  expect_equal(nCompiler::value(CbaseObj, "mu") |> as.list(), Cobj$mu |> as.list())
+  expect_equal(value(CbaseObj, "mu") |> as.list(), Cobj$mu |> as.list())
   CbaseMat <- CbaseObj |> as.matrix()
   expect_identical(colnames(CbaseMat), expected_colnames)
   expect_equal(CbaseMat, Cmat)
@@ -574,10 +571,10 @@ test_that("as.matrix(modelValues) and matrix2MV work", {
   expect_identical(colnames(Cbase_flat$v1), "v1[1]")
   Cobj_temp <- comp$mvClass$new()
   CbaseObj2 <- comp$make_mvBase(Cobj_temp)
-  CbaseJunk <- nimbleModel:::matrix2mv(CbaseMat, CbaseObj2)
+  CbaseJunk <- matrix2mv(CbaseMat, CbaseObj2)
   expect_identical(CbaseJunk, CbaseObj2)
   expect_equal(Cmat, CbaseObj2 |> as.matrix())
-  expect_equal(nCompiler::value(CbaseObj, "eta") |> as.list(), nCompiler::value(CbaseObj2, "eta") |> as.list())
+  expect_equal(value(CbaseObj, "eta") |> as.list(), value(CbaseObj2, "eta") |> as.list())
   expect_equal(CbaseObj$mu |> as.list(), CbaseObj2$mu |> as.list())
 
   rm(Cobj, Cobj2, Cjunk, CbaseObj, CbaseObj2, Cobj_temp)

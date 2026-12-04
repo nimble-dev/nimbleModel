@@ -3,11 +3,11 @@
 withChangedKeywords <- function(fnNames) {
   unique(c(
     fnNames,
-    unlist(nCompiler:::nKeyWords[intersect(names(nCompiler:::nKeyWords), fnNames)], use.names = FALSE)
+    unlist(nCompiler::nKeyWords[intersect(names(nCompiler::nKeyWords), fnNames)], use.names = FALSE)
   ))
 }
 
-nimblePreevaluationFunctionNames <- c(
+preevaluationFunctionNames <- c(
   "+",
   "-",
   "/",
@@ -18,7 +18,7 @@ nimblePreevaluationFunctionNames <- c(
   "^",
   "%%",
   "equals",
-  "nimEquals",
+  "nEquals",
   "sqrt",
   "logit",
   "expit",
@@ -29,7 +29,7 @@ nimblePreevaluationFunctionNames <- c(
   "cloglog",
   "icloglog",
   "step",
-  "nimStep",
+  "nStep",
   "sin",
   "cos",
   "tan",
@@ -52,7 +52,7 @@ nimblePreevaluationFunctionNames <- c(
   "ceiling",
   "floor",
   "round",
-  "nimRound",
+  "nRound",
   "trunc",
   ">",
   "<",
@@ -66,9 +66,9 @@ nimblePreevaluationFunctionNames <- c(
   "t",
   "inprod",
   "optim",
-  "nimOptim",
+  "nOptim",
   "optimDefaultControl",
-  "nimOptimDefaultControl",
+  "nOptimDefaultControl",
   "mean",
   "sum",
   "sd",
@@ -86,8 +86,8 @@ nimblePreevaluationFunctionNames <- c(
   "forwardsolve",
   "backsolve",
   "solve",
-  "nimEigen",
-  "nimSvd",
+  "nEigen",
+  "nSvd",
   "&",
   "|",
   "$",
@@ -98,27 +98,27 @@ nimblePreevaluationFunctionNames <- c(
   # distribution functions
   paste0(c("d", "q", "p"), "t"),
   paste0(c("d", "q", "p"), "exp"),
-  "nC", "nimRep", "nimSeq", "diag", "nMul",
-  "nimNumeric", "nimMatrix", "nimArray",
+  "nC", "nRep", "nSeq", "diag", "nMul",
+  "nNumeric", "nMatrix", "nArray",
   "length"
 )
-nimblePreevaluationFunctionNames <- withChangedKeywords(nimblePreevaluationFunctionNames)
+preevaluationFunctionNames <- withChangedKeywords(preevaluationFunctionNames)
 
-nimbleOrRfunctionNames <- c(
+nCompilerOrRfunctionNames <- c(
   ":", "[", "(",
   "+", "-", "/", "*",
   "exp", "log",
   "pow", "^",
   "%%", "%*%",
   "t",
-  "equals", "nimEquals",
+  "equals", "nEquals",
   "inprod",
   "sqrt",
   "logit", "expit", "ilogit",
   "probit", "iprobit",
   "phi",
   "cloglog", "icloglog",
-  "step", "nimStep",
+  "step", "nStep",
   "sin", "cos", "tan",
   "asin", "acos", "atan",
   "cosh", "sinh", "tanh",
@@ -129,10 +129,10 @@ nimbleOrRfunctionNames <- c(
   "log1p",
   "lfactorial",
   "ceiling", "floor",
-  "round", "nimRound",
+  "round", "nRound",
   "trunc",
-  "optim", "nimOptim",
-  "optimDefaultControl", "nimOptimDefaultControl",
+  "optim", "nOptim",
+  "optimDefaultControl", "nOptimDefaultControl",
   "mean",
   "sum", "prod",
   "sd", "var",
@@ -142,7 +142,7 @@ nimbleOrRfunctionNames <- c(
   "inverse",
   "logdet",
   "forwardsolve", "backsolve", "solve",
-  "nimEigen", "nimSvd",
+  "nEigen", "nSvd",
   ">", "<", ">=", "<=",
   "==", "!=",
   "&", "|",
@@ -154,23 +154,23 @@ nimbleOrRfunctionNames <- c(
   # distribution functions
   paste0(c("d", "r", "q", "p"), "t"),
   paste0(c("d", "r", "q", "p"), "exp"),
-  "nimC", "nimRep", "nimSeq", "nC", "nMul",
+  "nRep", "nSeq", "nC", "nMul",
   "diag",
   "length"
 )
-nimbleOrRfunctionNames <- withChangedKeywords(nimbleOrRfunctionNames)
+nCompilerOrRfunctionNames <- withChangedKeywords(nCompilerOrRfunctionNames)
 
 
 # Determine the RHS pieces, expressed symbolically.
 getSymbolicParentNodes <- function(code,
                                    constNames = list(),
                                    indexNames = list(),
-                                   nimbleFunctionNames = list(),
+                                   nCompilerFunctionNames = list(),
                                    addDistNames = FALSE,
                                    envir) {
   if (addDistNames) {
-    nimbleFunctionNames <- c(
-      nimbleFunctionNames,
+    nCompilerFunctionNames <- c(
+      nCompilerFunctionNames,
       getAllDistributionsInfo("namesExprList")
     )
   }
@@ -178,7 +178,7 @@ getSymbolicParentNodes <- function(code,
     code,
     constNames,
     indexNames,
-    nimbleFunctionNames,
+    nCompilerFunctionNames,
     envir
   )
   return(ans$code)
@@ -187,7 +187,7 @@ getSymbolicParentNodes <- function(code,
 getSymbolicParentNodesRecurse <- function(code,
                                           constNames = list(),
                                           indexNames = list(),
-                                          nimbleFunctionNames = list(),
+                                          nCompilerFunctionNames = list(),
                                           envir) {
   # This takes as input some code and returns the variables in it.
   # It expects one line of code, not a `{` expression.
@@ -199,10 +199,10 @@ getSymbolicParentNodesRecurse <- function(code,
   # `indexNames` and `constNames` can be substituted at compile time,
   # such as a block index variable.
   #
-  # Every function EXCEPT those in `nimbleFunctionNames` can be
+  # Every function EXCEPT those in `nCompilerFunctionNames` can be
   # evaluated at compile time.
   #
-  # `constNames`, `indexNames` and `nimbleFunctionNames` should be lists
+  # `constNames`, `indexNames` and `nCompilerFunctionNames` should be lists
   # of names.
   #
   # details: each recursion returns a list with:
@@ -283,7 +283,7 @@ getSymbolicParentNodesRecurse <- function(code,
               x,
               constNames,
               indexNames,
-              nimbleFunctionNames,
+              nCompilerFunctionNames,
               envir
             )
           }
@@ -315,7 +315,7 @@ getSymbolicParentNodesRecurse <- function(code,
           code[[2]],
           constNames,
           indexNames,
-          nimbleFunctionNames,
+          nCompilerFunctionNames,
           envir
         )
 
@@ -373,10 +373,11 @@ getSymbolicParentNodesRecurse <- function(code,
           ))
         } else { # Non-replaceable indices are dynamic indices.
           if (!getNimbleModelOption("allowDynamicIndexing")) {
-            warning(
+            nMessage(
               "It appears you are trying to use dynamic indexing (i.e., the index of a variable is determined by something that is not a constant) in: ",
               safeDeparse(code),
-              ". Please set `nimbleModelOptions(allowDynamicIndexing = TRUE)`."
+              ". Please set `nimbleModelOptions(allowDynamicIndexing = TRUE)`.",
+              level = WARN
             )
             dynamicIndexParent <- code[[2]]
           } else {
@@ -415,7 +416,7 @@ getSymbolicParentNodesRecurse <- function(code,
                 x,
                 constNames,
                 indexNames,
-                nimbleFunctionNames,
+                nCompilerFunctionNames,
                 envir
               )
             }
@@ -428,7 +429,7 @@ getSymbolicParentNodesRecurse <- function(code,
                 x,
                 constNames,
                 indexNames,
-                nimbleFunctionNames,
+                nCompilerFunctionNames,
                 envir
               )
             }
@@ -462,15 +463,15 @@ getSymbolicParentNodesRecurse <- function(code,
         contentsHasIndex <- FALSE
         allContentsReplaceable <- TRUE
       }
-      # Check if the function can be called only in R, not NIMBLE.
-      isRfunction <- !any(code[[1]] == nimbleFunctionNames)
+      # Check if the function can be called only in R, not nCompiler.
+      isRfunction <- !any(code[[1]] == nCompilerFunctionNames)
       funName <- safeDeparse(code[[1]], warn = TRUE)
-      isRonly <- isRfunction && (!checkNimbleOrRfunctionNames(funName, envir))
+      isRonly <- isRfunction && (!check_nCompilerOrRfunctionNames(funName, envir))
       # We can no longer handle R functions, even if all contents replaceable because we no longer unroll.
       if (isRonly) {
         stop(
           "detected use of an R function `", funName,
-          "`. This function cannot be compiled; it must be a nimbleFunction."
+          "`. This function cannot be compiled; it must be a nimbleFunction or nFunction."
         )
       }
       return(list(
@@ -483,12 +484,12 @@ getSymbolicParentNodesRecurse <- function(code,
   stop("`", safeDeparse(code), "` cannot be evaluated.")
 }
 
-checkNimbleOrRfunctionNames <- function(functionName, envir) {
-  if (any(functionName == nimbleOrRfunctionNames)) {
+check_nCompilerOrRfunctionNames <- function(functionName, envir) {
+  if (any(functionName == nCompilerOrRfunctionNames)) {
     return(TRUE)
   }
   # This is scoped to only look in environment from which model is being created.
-  if (exists(functionName, envir) && is.rcf(get(functionName, envir))) {
+  if (exists(functionName, envir) && inherits(get(functionName, envir), "nFunction")) {
     return(TRUE)
   }
   return(FALSE)

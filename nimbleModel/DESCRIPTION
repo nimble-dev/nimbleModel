@@ -11,11 +11,13 @@ Description: This package provides the ability to create 'nimble' models, genera
 Depends: R (>= 4.1.0)
 Imports:
     digest,methods,R6,nCompiler
+Suggests:
+    testthat
 License: BSD_3_clause + file LICENSE | GPL (>= 2)
 Encoding: UTF-8
 LazyData: true
 Collate:
-    aaa.R
+    options.R
     all_utils.R
     context.R
     copier.R
@@ -43,13 +45,11 @@ Collate:
     nimCopy.R
     nodeRules.R
     opDefs.R
-    options.R       
     processModelGraph.R
     rhsRules.R
     types_util.R
     varRange.R
     varRules.R
-    varStore.R
     declFunBaseClass.R
     modelBaseClass.R
     instructions.R

@@ -38,7 +38,7 @@ modelDefClass <- R6Class(
       # Switch keyword name transformations as a test while we determine what happens here vs in nimble2.
       # We need to not use nimble anymore.
       #
-      modelCode <<- nCompiler:::nf_changeKeywords(modelCode, nmKeywords) # Formerly in `assignBUGScode`.
+      modelCode <<- nCompiler::nf_changeKeywords(modelCode, nmKeywords) # Formerly in `assignBUGScode`.
 
       # TODO: add this later.
       # setModelValuesClassName()
@@ -92,10 +92,7 @@ modelDefClass <- R6Class(
         constantsInCode <- names(constants) %in% all.vars(code)
         if (!all(constantsInCode)) {
           for (constName in names(constants)[!constantsInCode]) {
-            messageIfVerbose(
-              "  [Note] '", constName,
-              "' is provided in `constants` but not used in the model code and is being ignored."
-            )
+            nMessage("`", constName, "` is provided in `constants` but is not used in the model code and is being ignored.", level = INFO)
           }
         }
       }
@@ -138,10 +135,7 @@ modelDefClass <- R6Class(
         if (!(length(initDim) == 1 && initDim == 1)) { # E.e., non-scalar inits; 1-length vectors treated as scalars and not passed along as dimension info to avoid conflicts between scalars and one-length vectors/matrices/arrays in various places.
           if (initName %in% names(dL)) {
             if (!identical(as.integer(dL[[initName]]), as.integer(initDim))) {
-              messageIfVerbose(
-                "  [Warning] Inconsistent dimensions between inits and dimensions arguments: `",
-                initName, "`; ignoring dimensions in inits."
-              )
+              nMessage("Inconsistent dimensions between `inits` and `dimensions` arguments for: `", initName, "`; ignoring dimensions in `inits`.", level = WARN)
             }
           } else {
             dL[[initName]] <- as.numeric(initDim)
@@ -158,7 +152,7 @@ modelDefClass <- R6Class(
           if (!(length(dataDim) == 1 && dataDim == 1)) { # I.e., non-scalar data; 1-length vectors treated as scalars and not passed along as dimension info to avoid conflicts between scalars and one-length vectors/matrices/arrays in various places.
             if (dataName %in% names(dL)) {
               if (!identical(as.integer(dL[[dataName]]), as.integer(dataDim))) {
-                messageIfVerbose("  [Note] Inconsistent dimensions between data and dimensions arguments: ", dataName, "; ignoring dimensions in data.")
+                nMessage("Inconsistent dimensions between `data` and `dimensions` arguments: ", dataName, "`; ignoring dimensions in `data`.", level = WARN)
               }
             } else {
               dL[[dataName]] <- dataDim
@@ -288,10 +282,7 @@ modelDefClass <- R6Class(
         vars <- sapply(declInfo, function(x) x$targetVarName)
         newDataVars <- constantsNames[constantsNames %in% vars]
         if (length(newDataVars)) {
-          messageIfVerbose(
-            "  [Note] Using `", paste0(newDataVars, collapse = "`, `"),
-            "` (given within `constants`) as data."
-          )
+          nMessage("Using `", paste0(newDataVars, collapse = "`, `"), "` (given within `constants`) as data.", level = INFO)
           for (varName in newDataVars) {
             constants[[varName]] <<- NULL
           }
@@ -324,7 +315,7 @@ modelDefClass <- R6Class(
         } else {
           truncated <- TRUE
           if (callName == "I") {
-            messageIfVerbose("  [Note] Interpreting `I(,)` as truncation (equivalent to `T(,)`) in `", safeDeparse(decl$code), "`; this is only valid when ", safeDeparse(decl$targetExpr), " has no unobserved (stochastic) parents.")
+            nMessage("Interpreting `I(,)` as truncation (equivalent to `T(,)`) in `", safeDeparse(decl$code), "`; this is only valid when ", safeDeparse(decl$targetExpr), " has no unobserved (stochastic) parents.", level = INFO)
           }
 
           newCode <- decl$code
@@ -348,9 +339,9 @@ modelDefClass <- R6Class(
             boundExprs$upper <- decl$valueExpr[[4]]
           }
           if (length(decl$valueExpr) != 4) {
-            messageIfVerbose(
-              "   [Note] Lower and upper bounds not supplied for `T()`; proceeding with bounds: (",
-              paste(boundExprs, collapse = ","), ")."
+            nMessage("Lower and upper bounds not supplied for `T()`; proceeding with bounds: (",
+              paste(boundExprs, collapse = ","), ").",
+              level = INFO
             )
           }
 
@@ -580,7 +571,7 @@ modelDefClass <- R6Class(
         if (decl$stoch) {
           params <- as.list(valueExpr[-1]) # Extract the original distribution parameters.
           paramNames <- names(valueExpr)[-1]
-          types <- nimbleModel:::distributions[[decl$distributionName]]$types
+          types <- distributions[[decl$distributionName]]$types
           # `types` may be NULL if all are scalar.
 
           for (iParam in seq_along(params)) {
@@ -675,7 +666,7 @@ modelDefClass <- R6Class(
     changeKeywordsInDecls = function() {
       for (iDecl in seq_along(declInfo)) {
         decl <- declInfo[[iDecl]]
-        newCode <- nCompiler:::nf_changeKeywords(decl$code, nmKeywords)
+        newCode <- nCompiler::nf_changeKeywords(decl$code, nmKeywords)
         if (identical(newCode, decl$code)) next
         declInfo[[iDecl]] <<- modelDeclClass$new(
           newCode, decl$context,
@@ -969,7 +960,7 @@ modelDefClass <- R6Class(
 
         if (!sorted) { # Complicated SSM-type cases or true cycles.
           # Fully fracture to try to handle complicated SSM cases.
-          messageIfVerbose("  [Note] Detected state-space type structure or cycle in model graph. Attempting to determine graph structure for non-cyclic cases. This may take some time. You may wish to alert the NIMBLE development team of your use case so that handling of such cases can be improved.")
+          nMessage("Detected state-space type structure or cycle in model graph. Attempting to determine graph structure for non-cyclic cases. This may take some time. You may wish to alert the NIMBLE development team of your use case so that handling of such cases can be improved.", level = INFO)
 
           # Start from scratch with clean set of `initialCalcRules` (because elements of
           # `allCalcRules` are the same as elements of `initialCalcRules`),
@@ -1036,9 +1027,10 @@ modelDefClass <- R6Class(
             varRangeChars <- sapply(rhsOnlyRules[[i]]$rules[ind], function(rule) {
               rule$fullRange$toChar()
             })
-            messageIfVerbose(
-              "  [Note] Detected use of non-constant indices: `", paste0(varRangeChars, collapse = "`, `"),
-              "`.\n         For computational efficiency we recommend specifying these in `constants`."
+            nMessage("Detected use of non-constant indices: `",
+              paste0(varRangeChars, collapse = "`, `"),
+              "`. For computational efficiency we recommend specifying these in `constants`.",
+              level = INFO
             )
           }
         }
@@ -1212,7 +1204,7 @@ replaceConstantsRecurse <- function(code, constantsEnv, do.eval = TRUE) {
           origCode <- code
           code <- as.numeric(eval(code, constantsEnv))
           if (length(code) != 1) {
-            messageIfVerbose("   [Warning] Code `", safeDeparse(origCode), "` was given as known but evaluates to a non-scalar. This is probably not what you want.")
+            nMessage("Code `", safeDeparse(origCode), "` was given as known but evaluates to a non-scalar. This is probably not what you want.", level = WARN)
           }
         }
         return(list(
@@ -1279,7 +1271,7 @@ replaceConstantsRecurse <- function(code, constantsEnv, do.eval = TRUE) {
         if (exists(callChar, constantsEnv)) {
           if (!is.vectorized(code)) {
             if (!(callChar %in% neverReplaceable)) {
-              if (isTRUE(callChar %in% nimblePreevaluationFunctionNames)) {
+              if (isTRUE(callChar %in% preevaluationFunctionNames)) {
                 if (inherits(get(callChar, constantsEnv), "function")) {
                   testcode <- as.numeric(eval(code, constantsEnv))
                   if (length(testcode) == 1) code <- testcode
@@ -1295,13 +1287,13 @@ replaceConstantsRecurse <- function(code, constantsEnv, do.eval = TRUE) {
   stop("unable to process `", safeDeparse(code), "`.")
 }
 
-# Environment in which pre-evaluation finds functions in `nimblePreevaluationFunctionNames`.
+# Environment in which pre-evaluation finds functions in `preevaluationFunctionNames`.
 # It contains those that are not in base R (e.g., `pow`, `nStep`), from nimbleModel's namespace or its imports (nCompiler).
 # Its parent is `baseenv()`, so the user's global environment is not seen.
 makePreevaluationEnv <- function() {
   ns <- topenv(environment(makePreevaluationEnv))
   fns <- list()
-  for (fnName in setdiff(nimblePreevaluationFunctionNames, ls(baseenv(), all.names = TRUE))) {
+  for (fnName in setdiff(preevaluationFunctionNames, ls(baseenv(), all.names = TRUE))) {
     fn <- get0(fnName, envir = ns, inherits = FALSE)
     if (is.null(fn)) fn <- get0(fnName, envir = parent.env(ns), inherits = FALSE)
     if (is.function(fn)) fns[[fnName]] <- fn
@@ -1456,9 +1448,9 @@ checkUserDefinedDistribution <- function(code, userEnv) {
     dist <- as.character(code[[3]][[2]][[1]])
   }
   if (!dist %in% distributions$namesVector) {
-    if (!exists("distributions", nimbleUserNamespace, inherits = FALSE) ||
-      !dist %in% nimbleUserNamespace$distributions$namesVector) {
-      messageIfVerbose("  [Note] Registering `", dist, "` as a distribution based on its use in model code. If you make changes to the nimbleFunctions for the distribution, you must call `deregisterDistributions` before using the distribution in model code for those changes to take effect.")
+    if (!exists("distributions", nimbleModelUserNamespace, inherits = FALSE) ||
+      !dist %in% nimbleModelUserNamespace$distributions$namesVector) {
+      nMessage("Registering `", dist, "` as a distribution based on its use in model code. If you make changes to the nimbleFunctions for the distribution, you must call `deregisterDistributions` before using the distribution in model code for those changes to take effect.", level = INFO)
       registerDistributions(dist, userEnv)
     }
   }
@@ -1488,12 +1480,12 @@ replaceDistributionAliases <- function(code) {
 checkForDeterministicDorR <- function(code) {
   if (is.call(code[[3]])) {
     drFuns <- c(distribution_dFuns, distribution_rFuns)
-    if (exists("distributions", nimbleUserNamespace, inherits = FALSE)) {
-      dFunsUser <- get("namesVector", nimbleUserNamespace$distributions)
+    if (exists("distributions", nimbleModelUserNamespace, inherits = FALSE)) {
+      dFunsUser <- get("namesVector", nimbleModelUserNamespace$distributions)
       drFuns <- c(drFuns, dFunsUser, paste0("r", stripPrefix(dFunsUser)))
     }
     if (as.character(code[[3]][[1]]) %in% drFuns) {
-      messageIfVerbose("  [Warning] Model includes deterministic assignment using '<-' of the result of a density ('d') or simulation ('r') calculation. This is likely not what you intended in: `", safeDeparse(code), "`.")
+      nMessage("Model includes deterministic assignment using '<-' of the result of a density ('d') or simulation ('r') calculation. This is likely not what you intended in: `", safeDeparse(code), "`.", level = WARN)
     }
   }
   return(NULL)
