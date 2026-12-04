@@ -340,7 +340,10 @@ makeModel_nClass <- function(modelVarInfo,
       name = "resize_from_list",
       function(Rlist) {
         for (v in names(Rlist)) {
-          if (exists(v, self, inherits = FALSE)) self[[v]] <- nCompiler::nArray(value = NA, dim = Rlist[[v]])
+          if (exists(v, self, inherits = FALSE)) {
+            # A scalar has empty sizes and is set to NA (a double NA, as in C++).
+            self[[v]] <- if (length(Rlist[[v]])) nArray(value = NA, dim = Rlist[[v]]) else NA_real_
+          }
         }
       },
       compileInfo = list(

@@ -137,9 +137,10 @@ modelBase_nClass <- nClass(
           allSizes[[nm]] <- sizes[[nm]]
         }
       }
-      # TODO: should we handle 0-dim sizes elsewhere?
-      allSizes <- allSizes[sapply(allSizes, length) > 0]
-      if (length(allSizes)) resize_from_list(allSizes[sapply(allSizes, length) > 0])
+      # Every variable, including scalars (with empty sizes), is passed to
+      # resize_from_list, which also sets all values to NA before inits and data are set.
+      allSizes <- lapply(allSizes, \(s) if (is.null(s)) integer() else s)
+      if (length(allSizes)) resize_from_list(allSizes)
 
       allInits <- self$defaultInits
       if (!missing(inits)) {
