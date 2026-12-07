@@ -274,7 +274,7 @@ traverseGraph <- function(streamRules, declRules,
   }
 
   if (!length(results)) {
-    return(NULL)
+    return(list())
   }
 
   if (.sort) {

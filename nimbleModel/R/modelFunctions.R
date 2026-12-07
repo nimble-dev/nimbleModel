@@ -129,7 +129,11 @@ getNodes <- function(model, nodes,
     }
   }
   if (!length(result)) {
-    return(NULL)
+    if (nodesAsChars) {
+      return(character())
+    } else {
+      return(list())
+    }
   }
   return(result)
 }
@@ -411,8 +415,8 @@ getConditionallyIndependentSets <- function(model, nodes, givenNodes, omit = NUL
       includeData = FALSE, nodesAsChars = FALSE
     )
     pars <- model$getParents(givenNodes, upstream = TRUE, nodesAsChars = FALSE)
-    if (is.null(pars)) {
-      nodes <- NULL
+    if (!length(pars)) {
+      nodes <- list()
     } else {
       allGivenParents <- model$getNodes(pars, nodesAsChars = FALSE)
       nodes <- intersect_nodes(nodes, allGivenParents)
@@ -500,7 +504,7 @@ getOneConditionallyIndependentSet <- function(model, currentNode, currentID, giv
 
 exploreDown <- function(ans, model, currentNodes, given, touched) {
   deps <- model$getDependencies(currentNodes, self = FALSE)
-  if (!is.null(deps)) {
+  if (length(deps)) {
     children <- model$getNodes(deps, stochOnly = TRUE, nodesAsChars = FALSE)
     for (child in children) {
       childIDs <- child$getIDs()
@@ -544,7 +548,7 @@ exploreDown <- function(ans, model, currentNodes, given, touched) {
 
 exploreUp <- function(ans, model, currentNodes, given, touched) {
   pars <- model$getParents(currentNodes, self = FALSE, nodesAsChars = FALSE)
-  if (!is.null(pars)) {
+  if (length(pars)) {
     parents <- model$getNodes(pars, stochOnly = TRUE, nodesAsChars = FALSE)
     for (parent in parents) {
       parentIDs <- parent$getIDs()
