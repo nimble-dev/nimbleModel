@@ -121,20 +121,9 @@ multiCopier_nClass <- nClass(
     packageNames = c(uncompiled = "multiCopier_nClass_R", compiled = "multiCopier_nClass"),
     nClass_inherit = list("multiCopier_model_nC_base"),
     depends = "nimbleModel",
-    Hincludes = "<nimbleModel/predef/mCopy_nC_base/mCopy_model_nC_base.h>",
-    opDefs = list(
-      getOrSetValues = list(
-        labelAbstractTypes = list(
-          handler = "multiCopier_getOrSetValues_LAT"
-        )
-      )
-    )
+    Hincludes = "<nimbleModel/predef/mCopy_nC_base/mCopy_model_nC_base.h>"
   )
 )
-
-multiCopier_getOrSetValues_LAT <- function(...) {
-  browser()
-}
 
 #' @export
 multiCopierMV_nClass <- nClass(
