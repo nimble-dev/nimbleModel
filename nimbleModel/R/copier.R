@@ -263,9 +263,8 @@ values <- function(model, nodes, mode = "raw") {
     base_and_index <- split_indexed_nodes(substitute(nodes), parent.frame(), mode)
     return(values_indexed(model, base_and_index$nodes, base_and_index$i, mode))
   }
-  if (is.character(nodes)) {
-    nodes <- lapply(nodes, \(x) varRangeClass$new(x))
-  }
+  # A character vector, a single varRange or nodeRange, or a list of them.
+  nodes <- as_varRange_list(nodes)
   # To-do: other checking and error-trapping on inputs
   vals <- lapply(
     nodes,
@@ -288,9 +287,8 @@ values <- function(model, nodes, mode = "raw") {
     values_indexed(model, base_and_index$nodes, base_and_index$i, mode) <- value
     return(model)
   }
-  if (is.character(nodes)) {
-    nodes <- lapply(nodes, \(x) varRangeClass$new(x))
-  }
+  # A character vector, a single varRange or nodeRange, or a list of them.
+  nodes <- as_varRange_list(nodes)
   # First find each target expression and length, so a wrong-length value
   # is an error before anything is assigned.
   targetExprs <- vector("list", length(nodes))
