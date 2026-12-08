@@ -626,7 +626,11 @@ modelDefClass <- R6Class(
         declInfo[[i]]$declRule$ID <- as.character(i)
       }
       declFunNameToIndex <<- as.list(1:length(declInfo))
-      names(declFunNameToIndex) <<- paste("declFun", 1:length(declInfo), sep = "_")
+      # As in nimble, names show the LHS variable and source line, e.g. y_L3_UID_6.
+      # The UID makes them unique, also across models.
+      names(declFunNameToIndex) <<- vapply(declInfo, \(decl) {
+        Rname2CppName(paste0(decl$targetVarName, "_L", decl$sourceLineNumber, "_", nimbleUniqueID()))
+      }, character(1))
     },
 
     # Add additional altParams not already addressed in getting canonical params.

@@ -171,6 +171,7 @@ safeDeparse <- function(..., warn = FALSE) {
 
 nimbleUniqueID <- labelFunctionCreator("UID")
 nimbleModelID <- labelFunctionCreator("MID")
+modelLabelCreator <- labelFunctionCreator("model")
 
 evalNumeric <- function(expr) {
   if (length(expr) == 1) {
