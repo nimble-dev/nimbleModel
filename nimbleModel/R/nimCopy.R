@@ -46,6 +46,12 @@ nimCopy <- function(from, to, nodes = NULL, nodesTo = NULL, row = NA, rowTo = NA
     if (is.na(row)) stop("nimCopy: row or rowTo is needed to copy to a modelValues object.")
     rowTo <- row
   }
+  if (is_fromMV && (row < 1 || row > length(from))) {
+    stop("Row ", row, " of a modelValues was requested (e.g. in nimCopy), but it has ", length(from), " rows.")
+  }
+  if (is_toMV && (rowTo < 1 || rowTo > length(to))) {
+    stop("Row ", rowTo, " of a modelValues was requested (e.g. in nimCopy), but it has ", length(to), " rows.")
+  }
   model <- if (!is_fromMV) from else if (!is_toMV) to else NULL
   if (is.null(nodes)) {
     fromNodes <- nimCopy_prepareNodes(NULL, nimCopy_allVars(from, logProb, logProbOnly))

@@ -207,3 +207,28 @@ test_that("uncompiled values(model, nodes[i], mode = ...) and values_indexed wor
   expect_error(values_indexed(m, nodes, 1, "raw") <- 1)
   expect_equal(values_indexed(m, nodes, 1, "node"), m$mu) # node mode uses sorted order
 })
+
+test_that("uncompiled values(model, nodes) works with nodes a single varRange or nodeRange", {
+  code <- quote({
+    mu ~ dnorm(0, 1)
+    for (i in 1:3) {
+      x[i] ~ dnorm(mu, 1)
+    }
+    for (i in 1:3) {
+      for (j in 1:2) {
+        z[i, j] ~ dnorm(mu, 1)
+      }
+    }
+  })
+  m <- nimbleModel(code, inits = list(mu = 0.5, x = c(1, 2, 3), z = matrix(1:6, nrow = 3)))
+  nr <- m$getNodes("x[2:3]")[[1]]
+  expect_true(inherits(nr, "nodeRangeClass"))
+  vr <- varRangeClass$new("z[2:3, 1:2]")
+  expect_equal(values(m, nr), c(2, 3))
+  expect_equal(values(m, vr), as.numeric(m$z[2:3, 1:2]))
+  values(m, nr) <- c(20, 30)
+  expect_equal(m$x, c(1, 20, 30))
+  values(m, vr) <- c(-1, -2, -3, -4)
+  expect_equal(m$z[2:3, 1:2], matrix(c(-1, -2, -3, -4), nrow = 2))
+  expect_error(values(m, nr) <- 1, "value has length 1 but nodes have total length 2")
+})

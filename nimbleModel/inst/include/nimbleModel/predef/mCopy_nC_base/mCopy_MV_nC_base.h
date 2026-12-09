@@ -80,7 +80,12 @@ public:
     if (!built) {
       flatViewGroup.clear();
       for (size_t k = 0; k < fieldAccessors.size(); ++k) {
-        auto acc = resolveRowSource(k)->access_at(newRow);
+        auto rowSource = resolveRowSource(k);
+        // newRow is 0-based. The error message gives it 1-based, as users count.
+        if (newRow < 0 || newRow >= rowSource->getLength())
+          Rcpp::stop("Row %d of a modelValues was requested (e.g. in nimCopy), but it has %d rows.",
+                     newRow + 1, rowSource->getLength());
+        auto acc = rowSource->access_at(newRow);
         // makeRuntimeFlatView does initialize the data pointer, so the
         // prepare_for_setData and setNextData steps are not necessary.
         flatViewGroup.add(makeRuntimeFlatView<double>(acc, ssList[k]));
@@ -94,7 +99,12 @@ public:
       // but that would take a small extension of ETaccessor.
       flatViewGroup.prepare_for_setData(); // reset the counter.
       for (size_t k = 0; k < fieldAccessors.size(); ++k) {
-        auto acc = resolveRowSource(k)->access_at(newRow); // Get an ETaccessor.
+        auto rowSource = resolveRowSource(k);
+        // newRow is 0-based. The error message gives it 1-based, as users count.
+        if (newRow < 0 || newRow >= rowSource->getLength())
+          Rcpp::stop("Row %d of a modelValues was requested (e.g. in nimCopy), but it has %d rows.",
+                     newRow + 1, rowSource->getLength());
+        auto acc = rowSource->access_at(newRow); // Get an ETaccessor.
         flatViewGroup.setNextData(acc->template S<double>().data()); // reset the data pointer.
       }
     }

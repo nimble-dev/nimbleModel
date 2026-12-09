@@ -94,8 +94,8 @@ make_modelClass_from_nimbleModel <- function(modelDef, data, inits, name = NULL)
     declVarInfo <- modelVarInfo$vars[declVars]
     declID <- as.numeric(declInfo$declRule$ID) # Formerly `sourceLineNumber`, which may not be unique.
     declFun_membername <- declFunNames[i]
-    declFun_classname <- sub("declFun", "declFunClass", declFun_membername) # name of an nClass generator
-    declFun_RvarName <- sub("declFun", "declFunClassGen", declFun_membername) # name of R var holding the nClass generator
+    declFun_classname <- paste0(declFun_membername, "_class") # name of an nClass generator
+    declFun_RvarName <- paste0(declFun_membername, "_gen") # name of R var holding the nClass generator
     # Currently, we can't just make a list of these but need them as named objects in the environment,
     # which is passed into the nClass() call so that `initialize()` can use them via R's scoping.
     # Length of `idx` for this declaration. Not `context$singleContexts`, which for a lifted node
@@ -112,7 +112,7 @@ make_modelClass_from_nimbleModel <- function(modelDef, data, inits, name = NULL)
   }
   modelClassInstance <- makeModel_nClass(modelVarInfo, declInfoList,
     inits = inits, data = data,
-    modelDef = modelDef, classname = name %||% "my_model",
+    modelDef = modelDef, classname = name %||% modelLabelCreator(),
     env = environment()
   )
 }
@@ -191,11 +191,6 @@ make_declFun_nClass <- function(varInfo = list(),
   } else {
     initializersList <- character()
   }
-  # TODO: I don't think this labelCreator (or the one for the model) exist (though they shouldn't be used...)
-  if (missing(classname)) {
-    classname <- declLabelCreator()
-  }
-
   # nIdx lets the C++ base class compile only the runners this declaration's instructions can use.
   baseclass <- paste0("declFunClass_<", classname, ", ", nIdx, ">")
 
@@ -297,6 +292,8 @@ makeModel_nClass <- function(modelVarInfo,
   if (missing(classname)) {
     classname <- modelLabelCreator()
   }
+  # The C++ class name. We give it to nClass as cpp_classname so that it matches the base class below.
+  cpp_classname <- unname(Rname2CppName(classname))
 
   CpublicMethods <- list(
     do_setup_auto_decl_mgmt = nFunction(
@@ -371,6 +368,13 @@ makeModel_nClass <- function(modelVarInfo,
   CpublicDeclFuns <- decl_pieces |>
     lapply(\(x) x$nClass_type) |>
     setNames(names(declFunNameToIndex))
+  clashes <- intersect(names(CpublicDeclFuns), names(CpublicModelVars))
+  if (length(clashes)) {
+    stop(
+      "Model variable name(s) ", paste(clashes, collapse = ", "),
+      " clash with names generated for model declarations. Please rename those variables."
+    )
+  }
   # CpublicDeclFuns <- list(
   #   beta_decl = 'decl_dnorm()'
   # )
@@ -397,7 +401,7 @@ makeModel_nClass <- function(modelVarInfo,
   }
   Cpublic_setup_decl_mgmt <- list(setup_decl_mgmt = nFunction(name = "setup_decl_mgmt", fun = setup_decl_mgmt_fun))
 
-  baseclass <- paste0("modelClass_<", classname, ">")
+  baseclass <- paste0("modelClass_<", cpp_classname, ">")
   # CpublicDeclFuns has elements like "decl_1 = quote(declFxn_1())"
   # We provide it in Cpublic to declare C++ member variables with types.
   # We also place the list itself in the class so that we can look up for uncompiled execution
@@ -409,6 +413,7 @@ makeModel_nClass <- function(modelVarInfo,
       inherit = modelBase_nClass,
       compileInfo = list(
         opDefs = OPDEFS,
+        cpp_classname = CPP_CLASSNAME,
         nClass_inherit = list(base = BASECLASS) # ,
         #                         needed_units = list("declFxnBase_nClass"), # needed for package=TRUE
         #                         Hincludes = '"declFxnBase_nClass_c_.h"' # needed for package=TRUE
@@ -435,6 +440,7 @@ makeModel_nClass <- function(modelVarInfo,
       # A concatenation of lists
       CPUBLIC = c(CpublicDeclFuns, Cpublic_setup_decl_mgmt, CpublicModelVars, CpublicCtor, CpublicMethods),
       CLASSNAME = classname,
+      CPP_CLASSNAME = cpp_classname,
       BASECLASS = baseclass
     )
   )

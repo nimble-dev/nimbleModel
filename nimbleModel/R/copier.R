@@ -121,20 +121,9 @@ multiCopier_nClass <- nClass(
     packageNames = c(uncompiled = "multiCopier_nClass_R", compiled = "multiCopier_nClass"),
     nClass_inherit = list("multiCopier_model_nC_base"),
     depends = "nimbleModel",
-    Hincludes = "<nimbleModel/predef/mCopy_nC_base/mCopy_model_nC_base.h>",
-    opDefs = list(
-      getOrSetValues = list(
-        labelAbstractTypes = list(
-          handler = "multiCopier_getOrSetValues_LAT"
-        )
-      )
-    )
+    Hincludes = "<nimbleModel/predef/mCopy_nC_base/mCopy_model_nC_base.h>"
   )
 )
-
-multiCopier_getOrSetValues_LAT <- function(...) {
-  browser()
-}
 
 #' @export
 multiCopierMV_nClass <- nClass(
@@ -274,9 +263,8 @@ values <- function(model, nodes, mode = "raw") {
     base_and_index <- split_indexed_nodes(substitute(nodes), parent.frame(), mode)
     return(values_indexed(model, base_and_index$nodes, base_and_index$i, mode))
   }
-  if (is.character(nodes)) {
-    nodes <- lapply(nodes, \(x) varRangeClass$new(x))
-  }
+  # A character vector, a single varRange or nodeRange, or a list of them.
+  nodes <- as_varRange_list(nodes)
   # To-do: other checking and error-trapping on inputs
   vals <- lapply(
     nodes,
@@ -299,9 +287,8 @@ values <- function(model, nodes, mode = "raw") {
     values_indexed(model, base_and_index$nodes, base_and_index$i, mode) <- value
     return(model)
   }
-  if (is.character(nodes)) {
-    nodes <- lapply(nodes, \(x) varRangeClass$new(x))
-  }
+  # A character vector, a single varRange or nodeRange, or a list of them.
+  nodes <- as_varRange_list(nodes)
   # First find each target expression and length, so a wrong-length value
   # is an error before anything is assigned.
   targetExprs <- vector("list", length(nodes))
