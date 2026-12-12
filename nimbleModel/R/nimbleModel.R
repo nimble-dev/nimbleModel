@@ -487,10 +487,10 @@ get_varInfo_from_nimbleModel <- function(mDef) {
 # }
 
 make_stoch_sim_line <- function(LHSrep, RHSrep) {
-  BUGSdistName <- nCompiler::safeDeparse(RHSrep[[1]])
-  distInfo <- getDistributionInfo(BUGSdistName)
+  distName <- nCompiler::safeDeparse(RHSrep[[1]])
+  distInfo <- getDistributionInfo(distName)
   sim_code <- as.name(distInfo$simulateName)
-  if (is.null(sim_code)) stop("Could not find simulation ('r') function for ", BUGSdistName)
+  if (is.null(sim_code)) stop("Could not find simulation ('r') function for ", distName)
   RHSrep[[1]] <- sim_code
   # scoot all named arguments right 1 position
   if (length(RHSrep) > 1) {
@@ -501,6 +501,9 @@ make_stoch_sim_line <- function(LHSrep, RHSrep) {
   }
   RHSrep[[2]] <- 1
   names(RHSrep)[2] <- ""
+  if ("lower_" %in% names(RHSrep) || "upper_" %in% names(RHSrep)) {
+    RHSrep <- make_stoch_sim_trunc_line(RHSrep, distInfo = distInfo, discrete = getAllDistributionsInfo("discrete")[distName])
+  }
   sim_line <- substitute(
     LHS <- RHS,
     list(LHS = LHSrep, RHS = RHSrep)
@@ -508,9 +511,9 @@ make_stoch_sim_line <- function(LHSrep, RHSrep) {
   sim_line
 }
 
-make_stoch_calc_line <- function(LHSrep, RHSrep, logProbExprRep, diff = FALSE) {
-  BUGSdistName <- nCompiler::safeDeparse(RHSrep[[1]])
-  distInfo <- getDistributionInfo(BUGSdistName)
+make_stoch_calc_line <- function(LHSrep, RHSrep, logProbExprRep, diff = FALSE, dynamicIndexLimitsExpr = NULL) {
+  distName <- nCompiler::safeDeparse(RHSrep[[1]])
+  distInfo <- getDistributionInfo(distName)
   RHSrep[[1]] <- as.name(distInfo$densityName)
   lenRHS <- length(RHSrep)
   if (length(RHSrep) > 1) {
@@ -519,9 +522,14 @@ make_stoch_calc_line <- function(LHSrep, RHSrep, logProbExprRep, diff = FALSE) {
   }
   RHSrep[[2]] <- LHSrep
   names(RHSrep)[2] <- ""
+  if ("lower_" %in% names(RHSrep) || "upper_" %in% names(RHSrep)) {
+    return(make_stoch_calc_trunc_line(logProbExprRep, LHSrep, RHSrep,
+      diff = diff, distInfo = distInfo, discrete = getAllDistributionsInfo("discrete")[distName],
+      dynamicIndexLimitsExpr = dynamicIndexLimitsExpr
+    ))
+  }
   RHSrep[[lenRHS + 2]] <- 1
   names(RHSrep)[lenRHS + 2] <- "log"
-  # We create separate code for R and C execution.
   if (!diff) {
     calc_line <- substitute(
       LHS <- RHS,
@@ -543,6 +551,285 @@ make_determ_calc_line <- function(LHSrep, RHSrep) {
   )
   calc_line
 }
+
+
+make_stoch_sim_trunc_line <- function(RHS, distInfo, discrete = FALSE) {
+  lowerPosn <- which("lower_" == names(RHS))
+  upperPosn <- which("upper_" == names(RHS))
+  lower <- RHS[[lowerPosn]]
+  upper <- RHS[[upperPosn]]
+  RHS <- RHS[-c(lowerPosn, upperPosn)]
+  d_code <- as.name(distInfo$densityName)
+
+  cdf_code <- as.name(distInfo$cdfName)
+  quantile_code <- as.name(distInfo$quantileName)
+  if (is.null(cdf_code) || is.null(quantile_code)) {
+    stop("Could not find probability ('p') and/or quantile ('q') function for ", distInfo$BUGSdistName)
+  }
+
+  lowerTailName <- "lower.tail"
+  logpName <- "log.p"
+  logName <- "log"
+  # setup for runif(1, pdist(lower,...), pdist(upper,...))
+  # pdist() expression template for inputs to runif()
+  pdistTemplate <- RHS
+  pdistTemplate[[1]] <- cdf_code # as.name(paste0("p", dist))
+  pdistTemplate <- addArg(pdistTemplate, 1, lowerTailName)
+  pdistTemplate <- addArg(pdistTemplate, 0, logpName)
+
+  if (discrete) {
+    ddistTemplate <- RHS
+    ddistTemplate[[1]] <- d_code
+    ddistTemplate <- addArg(ddistTemplate, 0, logName)
+    ceilTemplate <- quote(ceiling(x))
+  } else {
+    ddistTemplate <- NULL
+  }
+
+  # create bounds for runif() using pdist expressions
+  MIN_EXPR <- 0
+  MAX_EXPR <- 1
+  VALUE_EXPR <- 0
+  if (lower != -Inf) {
+    pdistTemplate[[2]] <- lower
+    if (discrete) {
+      ceilTemplate[[2]] <- lower
+      ddistTemplate[[2]] <- ceilTemplate
+      pdistTemplate[[2]] <- ceilTemplate
+    }
+    VALUE_EXPR <- ddistTemplate
+    MIN_EXPR <- pdistTemplate
+  }
+  if (upper != Inf) {
+    pdistTemplate[[2]] <- upper
+    MAX_EXPR <- pdistTemplate
+  }
+
+  # now create full runif() expression
+  if (discrete && lower != -Inf) {
+    substCode <- quote(runif(1, MIN - VALUE, MAX))
+  } else {
+    substCode <- quote(runif(1, MIN, MAX))
+  }
+  RUNIF_EXPR <- eval(substitute(substitute(e, list(
+    MIN = MIN_EXPR,
+    MAX = MAX_EXPR,
+    VALUE = VALUE_EXPR
+  )), list(e = substCode)))
+
+  # create full qdist(runif(...),...) expression
+  RHS[[1]] <- quantile_code
+  RHS[[2]] <- RUNIF_EXPR
+  RHS <- addArg(RHS, 1, lowerTailName)
+  RHS <- addArg(RHS, 0, logpName)
+
+  return(RHS)
+}
+
+make_stoch_calc_trunc_line <- function(logProbNodeExpr, LHS, RHS, diff = FALSE, distInfo, discrete = FALSE, dynamicIndexLimitsExpr = NULL) {
+  lowerPosn <- which("lower_" == names(RHS))
+  upperPosn <- which("upper_" == names(RHS))
+  lower <- RHS[[lowerPosn]]
+  upper <- RHS[[upperPosn]]
+  RHS <- RHS[-c(lowerPosn, upperPosn)]
+  d_code <- as.name(distInfo$densityName)
+
+  lowerTailName <- "lower.tail"
+  logpName <- "log.p"
+  logName <- "log"
+
+  cdf_code <- as.name(distInfo$cdfName)
+  if (is.null(cdf_code)) {
+    stop("Could not find probability ('p') function for ", distInfo$BUGSdistName)
+  }
+
+  pdistTemplate <- RHS
+  pdistTemplate[[1]] <- cdf_code
+  pdistTemplate <- addArg(pdistTemplate, 1, lowerTailName)
+  pdistTemplate <- addArg(pdistTemplate, 0, logpName)
+
+  if (discrete) {
+    ddistTemplate <- RHS
+    ddistTemplate[[1]] <- d_code
+    ddistTemplate <- addArg(ddistTemplate, 0, logName)
+    ceilTemplate <- quote(ceiling(x))
+  } else {
+    ddistTemplate <- NULL
+  }
+
+  PDIST_LOWER <- 0
+  PDIST_UPPER <- 1
+  DDIST_LOWER <- 0
+  if (lower != -Inf) {
+    pdistTemplate[[2]] <- lower
+    if (discrete) {
+      ceilTemplate[[2]] <- lower
+      ddistTemplate[[2]] <- ceilTemplate
+      pdistTemplate[[2]] <- ceilTemplate
+    }
+    PDIST_LOWER <- pdistTemplate
+    DDIST_LOWER <- ddistTemplate
+  }
+  if (upper != Inf) {
+    pdistTemplate[[2]] <- upper
+    PDIST_UPPER <- pdistTemplate
+  }
+
+  RHS <- addArg(RHS, 1, logName) # add log=1 now that pdist() created without 'log'
+
+  code <- substitute(
+    if (isTRUE(CONDITION)) {
+      LocalNewLogProb_ <- STOCHCALC
+    } else {
+      LocalNewLogProb_ <- NaN
+      nMessage(TEXT, level = WARN)
+    },
+    list(
+      STOCHCALC = RHS,
+      CONDITION = dynamicIndexLimitsExpr,
+      TEXT = paste0("Dynamic index out of bounds: ", safeDeparse(RHS))
+    )
+  )
+
+
+  if (nimbleModelOptions()$allowDynamicIndexing && !is.null(dynamicIndexLimitsExpr)) {
+    if (diff) {
+      if (discrete && lower != -Inf) {
+        substCode <- quote(if (isTRUE(CONDITION)) {
+          if (isTRUE(LOWER <= VALUE & VALUE <= UPPER)) {
+            LocalNewLogProb_ <- DENSITY - log(PDIST_UPPER - PDIST_LOWER + DDIST_LOWER)
+          } else {
+            LocalNewLogProb_ <- -Inf
+          }
+        } else {
+          LocalNewLogProb_ <- NaN
+          nMessage(TEXT, level = WARN)
+        })
+      } else {
+        substCode <- quote(if (isTRUE(CONDITION)) {
+          if (isTRUE(LOWER <= VALUE & VALUE <= UPPER)) {
+            LocalNewLogProb_ <- DENSITY - log(PDIST_UPPER - PDIST_LOWER)
+          } else {
+            LocalNewLogProb_ <- -Inf
+          }
+        } else {
+          LocalNewLogProb_ <- NaN
+          nMessage(TEXT, level = WARN)
+        })
+      }
+      code <- eval(substitute(substitute(
+        e,
+        list(
+          LOWER = lower,
+          UPPER = upper,
+          VALUE = LHS,
+          DENSITY = RHS,
+          PDIST_LOWER = PDIST_LOWER,
+          PDIST_UPPER = PDIST_UPPER,
+          DDIST_LOWER = DDIST_LOWER,
+          CONDITION = dynamicIndexLimitsExpr,
+          TEXT = paste0("Dynamic index out of bounds: ", safeDeparse(RHS))
+        )
+      ), list(e = substCode)))
+    } else {
+      if (discrete && lower != -Inf) {
+        substCode <- quote(if (isTRUE(CONDITION)) {
+          if (isTRUE(LOWER <= VALUE & VALUE <= UPPER)) {
+            LOGPROB <<- DENSITY - log(PDIST_UPPER - PDIST_LOWER + DDIST_LOWER)
+          } else {
+            LOGPROB <<- -Inf
+          }
+        } else {
+          LOGPROB <<- NaN
+          nMessage(TEXT, level = WARN)
+        })
+      } else {
+        substCode <- quote(if (isTRUE(CONDITION)) {
+          if (isTRUE(LOWER <= VALUE & VALUE <= UPPER)) {
+            LOGPROB <<- DENSITY - log(PDIST_UPPER - PDIST_LOWER)
+          } else {
+            LOGPROB <<- -Inf
+          }
+        } else {
+          LOGPROB <<- NaN
+          nMessage(TEXT, level = WARN)
+        })
+      }
+      code <- eval(substitute(substitute(
+        e,
+        list(
+          LOWER = lower,
+          UPPER = upper,
+          VALUE = LHS,
+          LOGPROB = logProbNodeExpr,
+          DENSITY = RHS,
+          PDIST_LOWER = PDIST_LOWER,
+          PDIST_UPPER = PDIST_UPPER,
+          DDIST_LOWER = DDIST_LOWER,
+          CONDITION = dynamicIndexLimitsExpr,
+          TEXT = paste0("Dynamic index out of bounds: ", safeDeparse(RHS))
+        )
+      ), list(e = substCode)))
+    }
+  } else {
+    if (diff) {
+      if (discrete && lower != -Inf) {
+        substCode <- quote(if (isTRUE(LOWER <= VALUE & VALUE <= UPPER)) {
+          LocalNewLogProb_ <- DENSITY - log(PDIST_UPPER - PDIST_LOWER + DDIST_LOWER)
+        } else {
+          LocalNewLogProb_ <- -Inf
+        })
+      } else {
+        substCode <- quote(if (isTRUE(LOWER <= VALUE & VALUE <= UPPER)) {
+          LocalNewLogProb_ <- DENSITY - log(PDIST_UPPER - PDIST_LOWER)
+        } else {
+          LocalNewLogProb_ <- -Inf
+        })
+      }
+      code <- eval(substitute(substitute(
+        e,
+        list(
+          LOWER = lower,
+          UPPER = upper,
+          VALUE = LHS,
+          DENSITY = RHS,
+          PDIST_LOWER = PDIST_LOWER,
+          PDIST_UPPER = PDIST_UPPER,
+          DDIST_LOWER = DDIST_LOWER
+        )
+      ), list(e = substCode)))
+    } else {
+      if (discrete && lower != -Inf) {
+        substCode <- quote(if (isTRUE(LOWER <= VALUE & VALUE <= UPPER)) {
+          LOGPROB <<- DENSITY - log(PDIST_UPPER - PDIST_LOWER + DDIST_LOWER)
+        } else {
+          LOGPROB <<- -Inf
+        })
+      } else {
+        substCode <- quote(if (isTRUE(LOWER <= VALUE & VALUE <= UPPER)) {
+          LOGPROB <<- DENSITY - log(PDIST_UPPER - PDIST_LOWER)
+        } else {
+          LOGPROB <<- -Inf
+        })
+      }
+      code <- eval(substitute(substitute(
+        e,
+        list(
+          LOWER = lower,
+          UPPER = upper,
+          VALUE = LHS,
+          LOGPROB = logProbNodeExpr,
+          DENSITY = RHS,
+          PDIST_LOWER = PDIST_LOWER,
+          PDIST_UPPER = PDIST_UPPER,
+          DDIST_LOWER = DDIST_LOWER
+        )
+      ), list(e = substCode)))
+    }
+  }
+  return(code)
+}
+
 
 # make_nFxn_from_Cfun <- function(Cfun) {
 #   Rfun <- Cfun

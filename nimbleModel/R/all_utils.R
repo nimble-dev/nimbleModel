@@ -185,3 +185,10 @@ evalNumeric <- function(expr) {
   }
   return(expr)
 }
+
+addArg <- function(code, value, name) {
+  newArgIndex <- length(code) + 1
+  code[newArgIndex] <- value
+  names(code)[newArgIndex] <- name
+  return(code)
+}

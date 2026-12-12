@@ -82,6 +82,8 @@ distClass <- setRefClass(
     reqdArgs = "ANY", #' character',   # chracter vector of the required arguments in our R implementation of each distribution; we always reparametrize to this
     densityName = "ANY", #' character',   # the (R) name of the d-dist function, e.g. 'dnorm'
     simulateName = "ANY", #' character',   # the (R) name of the r-dist function, e.g. 'rnorm'
+    cdfName = "ANY", #' character',   # the (R) name of the p-dist function, e.g. 'pnorm'
+    quantileName = "ANY", #' character',   # the (R) name of the q-dist function, e.g. 'qnorm'
     altParams = "ANY", #' list',    # the (named) list of alternate parameters we'll have available, list elements are the expressions for each parameter
     discrete = "ANY", #' logical',   # logical, if the distribution is discrete
     pqAvail = "ANY", #' logical', # if the p (CDF) and q (inverse CDF/quantile) functions are available
@@ -104,6 +106,8 @@ distClass <- setRefClass(
       initAltsExprsReqdArgs()
       numAlts <<- length(alts)
       simulateName <<- sub("^d", "r", densityName)
+      cdfName <<- sub("^d", "p", densityName)
+      quantileName <<- sub("^d", "q", densityName)
       initAltParams(distInputList)
       discrete <<- if (is.null(distInputList$discrete)) FALSE else distInputList$discrete
       pqAvail <<- if (is.null(distInputList$pqAvail)) FALSE else distInputList$pqAvail
@@ -492,6 +496,7 @@ prepareDistributionInput <- function(densityName, userEnv) {
       stop("types/dimensions of parameters are not the same in the density and quantile functions `", densityName, "` and `", quantileName, "`.")
     }
   }
+
   return(out)
 }
 
