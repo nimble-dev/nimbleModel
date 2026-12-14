@@ -486,7 +486,7 @@ get_varInfo_from_nimbleModel <- function(mDef) {
 #   make_calculate_from_Cfun(calc1Cfun)
 # }
 
-make_stoch_sim_line <- function(LHSrep, RHSrep) {
+make_stoch_sim_line <- function(LHSrep, RHSrep, dynamicIndexLimitsExpr, numElements) {
   distName <- nCompiler::safeDeparse(RHSrep[[1]])
   distInfo <- getDistributionInfo(distName)
   sim_code <- as.name(distInfo$simulateName)
@@ -504,14 +504,40 @@ make_stoch_sim_line <- function(LHSrep, RHSrep) {
   if ("lower_" %in% names(RHSrep) || "upper_" %in% names(RHSrep)) {
     RHSrep <- make_stoch_sim_trunc_line(RHSrep, distInfo = distInfo, discrete = getAllDistributionsInfo("discrete")[distName])
   }
-  sim_line <- substitute(
-    LHS <- RHS,
-    list(LHS = LHSrep, RHS = RHSrep)
-  )
+  if (nimbleModelOptions()$allowDynamicIndexing && !is.null(dynamicIndexLimitsExpr)) {
+    if (numElements == 1) {
+      nanExpr <- NaN
+    } else {
+      nanExpr <- substitute(
+        rep(NaN, LENGTH),
+        list(LENGTH = numElements)
+      )
+    }
+    sim_line <- substitute(
+      if (isTRUE(CONDITION)) {
+        LHS <- RHS
+      } else {
+        LHS <- NANEXPR
+        nMessage(TEXT, level = WARN)
+      },
+      list(
+        LHS = LHSrep,
+        RHS = RHSrep,
+        NANEXPR = nanExpr,
+        CONDITION = dynamicIndexLimitsExpr,
+        TEXT = paste0("Dynamic index out of bounds: ", safeDeparse(RHSrep))
+      )
+    )
+  } else {
+    sim_line <- substitute(
+      LHS <- RHS,
+      list(LHS = LHSrep, RHS = RHSrep)
+    )
+  }
   sim_line
 }
 
-make_stoch_calc_line <- function(LHSrep, RHSrep, logProbExprRep, diff = FALSE, dynamicIndexLimitsExpr = NULL) {
+make_stoch_calc_line <- function(LHSrep, RHSrep, logProbExprRep, dynamicIndexLimitsExpr, diff = FALSE) {
   distName <- nCompiler::safeDeparse(RHSrep[[1]])
   distInfo <- getDistributionInfo(distName)
   RHSrep[[1]] <- as.name(distInfo$densityName)
@@ -530,25 +556,84 @@ make_stoch_calc_line <- function(LHSrep, RHSrep, logProbExprRep, diff = FALSE, d
   }
   RHSrep[[lenRHS + 2]] <- 1
   names(RHSrep)[lenRHS + 2] <- "log"
-  if (!diff) {
-    calc_line <- substitute(
-      LHS <- RHS,
-      list(LHS = logProbExprRep, RHS = RHSrep)
-    )
+  if (nimbleModelOptions()$allowDynamicIndexing && !is.null(dynamicIndexLimitsExpr)) {
+    if (!diff) {
+      calc_line <- substitute(
+        if (isTRUE(CONDITION)) {
+          LOGPROB <- STOCHCALC
+        } else {
+          LOGPROB <- NaN
+          nMessage(TEXT, level = WARN)
+        },
+        list(
+          LOGPROB = logProbExprRep,
+          STOCHCALC = RHSrep,
+          CONDITION = dynamicIndexLimitsExpr,
+          TEXT = paste0("Dynamic index out of bounds: ", safeDeparse(RHSrep))
+        )
+      )
+    } else {
+      calc_line <- substitute(
+        if (isTRUE(CONDITION)) {
+          LocalNewLogProb_ <- STOCHCALC
+        } else {
+          LocalNewLogProb_ <- NaN
+          nMessage(TEXT, level = WARN)
+        },
+        list(
+          STOCHCALC = RHSrep,
+          CONDITION = dynamicIndexLimitsExpr,
+          TEXT = paste0("Dynamic index out of bounds: ", safeDeparse(RHSrep))
+        )
+      )
+    }
   } else {
-    calc_line <- substitute(
-      LocalNewLogProb_ <- RHS,
-      list(RHS = RHSrep)
-    )
+    if (!diff) {
+      calc_line <- substitute(
+        LHS <- RHS,
+        list(LHS = logProbExprRep, RHS = RHSrep)
+      )
+    } else {
+      calc_line <- substitute(
+        LocalNewLogProb_ <- RHS,
+        list(RHS = RHSrep)
+      )
+    }
   }
   calc_line
 }
 
-make_determ_calc_line <- function(LHSrep, RHSrep) {
-  calc_line <- substitute(
-    LHS <- RHS,
-    list(LHS = LHSrep, RHS = RHSrep)
-  )
+make_determ_calc_line <- function(LHSrep, RHSrep, dynamicIndexLimitsExpr, numElements) {
+  if (nimbleOptions()$allowDynamicIndexing && !is.null(dynamicIndexLimitsExpr)) {
+    if (numElements == 1) {
+      nanExpr <- NaN
+    } else {
+      nanExpr <- substitute(
+        nimRep(NaN, LENGTH),
+        list(LENGTH = numElements)
+      )
+    }
+    calc_line <- substitute(
+      if (isTRUE(CONDITION)) {
+        LHS <- RHS
+      } else {
+        LHS <- NANEXPR
+        nMessage(TEXT, level = WARN)
+      },
+      list(
+        LHS = LHSrep,
+        RHS = RHSrep,
+        NANEXPR = nanExpr,
+        CONDITION = dynamicIndexLimitsExpr,
+        TEXT = paste0("Dynamic index out of bounds: ", safeDeparse(RHSrep))
+      )
+    )
+  } else {
+    calc_line <- substitute(
+      LHS <- RHS,
+      list(LHS = LHSrep, RHS = RHSrep)
+    )
+  }
   calc_line
 }
 
@@ -626,7 +711,7 @@ make_stoch_sim_trunc_line <- function(RHS, distInfo, discrete = FALSE) {
   return(RHS)
 }
 
-make_stoch_calc_trunc_line <- function(logProbNodeExpr, LHS, RHS, diff = FALSE, distInfo, discrete = FALSE, dynamicIndexLimitsExpr = NULL) {
+make_stoch_calc_trunc_line <- function(logProbNodeExpr, LHS, RHS, diff = FALSE, distInfo, discrete = FALSE, dynamicIndexLimitsExpr) {
   lowerPosn <- which("lower_" == names(RHS))
   upperPosn <- which("upper_" == names(RHS))
   lower <- RHS[[lowerPosn]]
@@ -735,23 +820,23 @@ make_stoch_calc_trunc_line <- function(logProbNodeExpr, LHS, RHS, diff = FALSE, 
       if (discrete && lower != -Inf) {
         substCode <- quote(if (isTRUE(CONDITION)) {
           if (isTRUE(LOWER <= VALUE & VALUE <= UPPER)) {
-            LOGPROB <<- DENSITY - log(PDIST_UPPER - PDIST_LOWER + DDIST_LOWER)
+            LOGPROB <- DENSITY - log(PDIST_UPPER - PDIST_LOWER + DDIST_LOWER)
           } else {
-            LOGPROB <<- -Inf
+            LOGPROB <- -Inf
           }
         } else {
-          LOGPROB <<- NaN
+          LOGPROB <- NaN
           nMessage(TEXT, level = WARN)
         })
       } else {
         substCode <- quote(if (isTRUE(CONDITION)) {
           if (isTRUE(LOWER <= VALUE & VALUE <= UPPER)) {
-            LOGPROB <<- DENSITY - log(PDIST_UPPER - PDIST_LOWER)
+            LOGPROB <- DENSITY - log(PDIST_UPPER - PDIST_LOWER)
           } else {
-            LOGPROB <<- -Inf
+            LOGPROB <- -Inf
           }
         } else {
-          LOGPROB <<- NaN
+          LOGPROB <- NaN
           nMessage(TEXT, level = WARN)
         })
       }
@@ -801,15 +886,15 @@ make_stoch_calc_trunc_line <- function(logProbNodeExpr, LHS, RHS, diff = FALSE, 
     } else {
       if (discrete && lower != -Inf) {
         substCode <- quote(if (isTRUE(LOWER <= VALUE & VALUE <= UPPER)) {
-          LOGPROB <<- DENSITY - log(PDIST_UPPER - PDIST_LOWER + DDIST_LOWER)
+          LOGPROB <- DENSITY - log(PDIST_UPPER - PDIST_LOWER + DDIST_LOWER)
         } else {
-          LOGPROB <<- -Inf
+          LOGPROB <- -Inf
         })
       } else {
         substCode <- quote(if (isTRUE(LOWER <= VALUE & VALUE <= UPPER)) {
-          LOGPROB <<- DENSITY - log(PDIST_UPPER - PDIST_LOWER)
+          LOGPROB <- DENSITY - log(PDIST_UPPER - PDIST_LOWER)
         } else {
-          LOGPROB <<- -Inf
+          LOGPROB <- -Inf
         })
       }
       code <- eval(substitute(substitute(
@@ -848,7 +933,7 @@ make_stoch_calc_trunc_line <- function(logProbNodeExpr, LHS, RHS, diff = FALSE, 
 make_decl_method_nFxn <- function(f, name, returnType = "numericScalar") {
   Cfun <- f
   Rfun <- f
-  body(Rfun) <- nm_addModelDollarSign(body(f), exceptionNames = c("idx", "LocalNewLogProb_", "LocalAns_"))
+  body(Rfun) <- nm_addModelDollarSign(body(f), exceptionNames = c("idx", "LocalNewLogProb_", "LocalAns_", "WARN"))
   if (is.null(returnType)) returnType <- "void"
   nFxn <- nFunction(
     name = name,
@@ -885,6 +970,19 @@ make_decl_methods_from_declInfo <- function(declInfo) {
   LHSrep <- eval(substitute(substitute(e, replacements), list(e = LHS)))
   RHSrep <- eval(substitute(substitute(e, replacements), list(e = RHS)))
 
+  if (length(declInfo$dynamicIndexInfo)) {
+    dynamicIndexLimitsExpr <- generateDynamicIndexLimitsExpr(declInfo$dynamicIndexInfo)
+    dynamicIndexLimitsExprRep <- eval(substitute(substitute(e, replacements), list(e = dynamicIndexLimitsExpr)))
+  } else {
+    dynamicIndexLimitsExprRep <- NULL
+  }
+  nodeRange <- declInfo$declRule$apply()
+  if (length(nodeRange$indexRanges[!nodeRange$boolExternalIndexRanges])) {
+    numElements <- prod(sapply(nodeRange$indexRanges[!nodeRange$boolExternalIndexRanges], function(x) x$numElements))
+  } else {
+    numElements <- 1
+  }
+
   if (type == "determ") {
     methodList <- eval(substitute(
       list(
@@ -909,7 +1007,7 @@ make_decl_methods_from_declInfo <- function(declInfo) {
         }) |>
           make_decl_method_nFxn("getLogProb_one")
       ),
-      list(DETERMCALC = make_determ_calc_line(LHSrep, RHSrep))
+      list(DETERMCALC = make_determ_calc_line(LHSrep, RHSrep, dynamicIndexLimitsExprRep, numElements))
     ))
     # Dummy version of getParam_one:
     getParamMethods <- list(getParam_one = make_getParam_one_nFxn())
@@ -945,9 +1043,9 @@ make_decl_methods_from_declInfo <- function(declInfo) {
       ),
       list(
         LOGPROB = logProbExprRep,
-        STOCHSIM = make_stoch_sim_line(LHSrep, RHSrep),
-        STOCHCALC = make_stoch_calc_line(LHSrep, RHSrep, logProbExprRep),
-        STOCHCALC_DIFF = make_stoch_calc_line(LHSrep, RHSrep, logProbExprRep, diff = TRUE)
+        STOCHSIM = make_stoch_sim_line(LHSrep, RHSrep, dynamicIndexLimitsExpr, numElements),
+        STOCHCALC = make_stoch_calc_line(LHSrep, RHSrep, logProbExprRep, dynamicIndexLimitsExprRep),
+        STOCHCALC_DIFF = make_stoch_calc_line(LHSrep, RHSrep, logProbExprRep, dynamicIndexLimitsExprRep, diff = TRUE)
       )
     ))
     altParamExprs <- declInfo$altParamExprs
