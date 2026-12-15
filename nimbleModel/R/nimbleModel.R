@@ -518,7 +518,7 @@ make_stoch_sim_line <- function(LHSrep, RHSrep, dynamicIndexLimitsExpr, numEleme
         LHS <- RHS
       } else {
         LHS <- NANEXPR
-        nMessage(TEXT, level = WARN)
+        nMessage(TEXT, level = 300) # Use of WARN messes up setting `declVars` in `make_modelClass_from_nimbleModel`.
       },
       list(
         LHS = LHSrep,
@@ -563,7 +563,7 @@ make_stoch_calc_line <- function(LHSrep, RHSrep, logProbExprRep, dynamicIndexLim
           LOGPROB <- STOCHCALC
         } else {
           LOGPROB <- NaN
-          nMessage(TEXT, level = WARN)
+          nMessage(TEXT, level = 300)
         },
         list(
           LOGPROB = logProbExprRep,
@@ -578,7 +578,7 @@ make_stoch_calc_line <- function(LHSrep, RHSrep, logProbExprRep, dynamicIndexLim
           LocalNewLogProb_ <- STOCHCALC
         } else {
           LocalNewLogProb_ <- NaN
-          nMessage(TEXT, level = WARN)
+          nMessage(TEXT, level = 300)
         },
         list(
           STOCHCALC = RHSrep,
@@ -618,7 +618,7 @@ make_determ_calc_line <- function(LHSrep, RHSrep, dynamicIndexLimitsExpr, numEle
         LHS <- RHS
       } else {
         LHS <- NANEXPR
-        nMessage(TEXT, level = WARN)
+        nMessage(TEXT, level = 300)
       },
       list(
         LHS = LHSrep,
@@ -767,7 +767,7 @@ make_stoch_calc_trunc_line <- function(logProbNodeExpr, LHS, RHS, diff = FALSE, 
       LocalNewLogProb_ <- STOCHCALC
     } else {
       LocalNewLogProb_ <- NaN
-      nMessage(TEXT, level = WARN)
+      nMessage(TEXT, level = 300)
     },
     list(
       STOCHCALC = RHS,
@@ -788,7 +788,7 @@ make_stoch_calc_trunc_line <- function(logProbNodeExpr, LHS, RHS, diff = FALSE, 
           }
         } else {
           LocalNewLogProb_ <- NaN
-          nMessage(TEXT, level = WARN)
+          nMessage(TEXT, level = 300)
         })
       } else {
         substCode <- quote(if (isTRUE(CONDITION)) {
@@ -799,7 +799,7 @@ make_stoch_calc_trunc_line <- function(logProbNodeExpr, LHS, RHS, diff = FALSE, 
           }
         } else {
           LocalNewLogProb_ <- NaN
-          nMessage(TEXT, level = WARN)
+          nMessage(TEXT, level = 300)
         })
       }
       code <- eval(substitute(substitute(
@@ -826,7 +826,7 @@ make_stoch_calc_trunc_line <- function(logProbNodeExpr, LHS, RHS, diff = FALSE, 
           }
         } else {
           LOGPROB <- NaN
-          nMessage(TEXT, level = WARN)
+          nMessage(TEXT, level = 300)
         })
       } else {
         substCode <- quote(if (isTRUE(CONDITION)) {
@@ -837,7 +837,7 @@ make_stoch_calc_trunc_line <- function(logProbNodeExpr, LHS, RHS, diff = FALSE, 
           }
         } else {
           LOGPROB <- NaN
-          nMessage(TEXT, level = WARN)
+          nMessage(TEXT, level = 300)
         })
       }
       code <- eval(substitute(substitute(
@@ -1043,7 +1043,7 @@ make_decl_methods_from_declInfo <- function(declInfo) {
       ),
       list(
         LOGPROB = logProbExprRep,
-        STOCHSIM = make_stoch_sim_line(LHSrep, RHSrep, dynamicIndexLimitsExpr, numElements),
+        STOCHSIM = make_stoch_sim_line(LHSrep, RHSrep, dynamicIndexLimitsExprRep, numElements),
         STOCHCALC = make_stoch_calc_line(LHSrep, RHSrep, logProbExprRep, dynamicIndexLimitsExprRep),
         STOCHCALC_DIFF = make_stoch_calc_line(LHSrep, RHSrep, logProbExprRep, dynamicIndexLimitsExprRep, diff = TRUE)
       )
