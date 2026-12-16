@@ -384,3 +384,42 @@ is.Cmodel <- function(obj, inputIsName = FALSE) {
   if (inputIsName) obj <- get(obj)
   return(inherits(obj, "CmodelBaseClass"))
 }
+
+stripDynamicallyIndexedWrapping <- function(expr) {
+  if (length(expr) == 1 || !isDynamicIndex(expr)) {
+    return(expr)
+  } else {
+    return(expr[[2]])
+  }
+}
+
+generateDynamicIndexLimitsExpr <- function(dynamicIndexInfo) {
+  indivLimits <- lapply(dynamicIndexInfo, function(x) {
+    substitute(
+      VAREXPR >= LOWER & VAREXPR <= UPPER,
+      list(
+        VAREXPR = stripDynamicallyIndexedWrapping(x$indexCode),
+        LOWER = x$lower,
+        UPPER = x$upper
+      )
+    )
+  })
+  dynamicIndexLimitsExpr <- indivLimits[[1]]
+  if (length(indivLimits) > 1) {
+    for (i in 2:length(indivLimits)) {
+      dynamicIndexLimitsExpr <- substitute(
+        FIRST & SECOND,
+        list(
+          FIRST = dynamicIndexLimitsExpr,
+          SECOND = indivLimits[[i]]
+        )
+      )
+    }
+  }
+  ## FIXME: that puts extra () in the expression; could potentially also construct as
+  ## tmp <- quote(1 & 1)
+  ## tmp[[2]] <- dynamicIndexLimitsExpr
+  ## tmp[[3]] <- indivLimits[[i]]
+  ## check if () are stripped out in C++; if so then it doesn't matter anyway
+  return(dynamicIndexLimitsExpr)
+}
