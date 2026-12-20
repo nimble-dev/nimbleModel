@@ -97,14 +97,9 @@ modelBase_nClass <- nClass(
         }
       }
 
-      # TODO: create a merge_and_set function that handles all three of the following.
       if (isTRUE(.initialize)) {
         # This assumes there is a derived object with defaultSizes, defaultInits, and defaultData.
 
-        # TODO: do we want to handle data differently?
-        # TODO: need to work through not setting as 'data' if values are NA;
-        #   check back against how dataRules work in nimbleModel work.
-        # # this and the next line used inits. was that a typo? I think so.
         allData <- self$defaultData
         if (!missing(data)) {
           for (nm in names(data)) {
@@ -117,7 +112,6 @@ modelBase_nClass <- nClass(
         }
 
         dataVarIndices <- names(modelDef$constants) %in% modelDef$varNames & !names(modelDef$constants) %in% names(allData) # don't overwrite anything in 'allData'
-        # TODO: revise messaging below using new nimbleModel messaging system.
         if (sum(names(modelDef$constants) %in% names(allData))) {
           nMessage("Found the same variable(s) in both 'data' and 'constants'; using variable(s) from 'data'.", level = INFO)
         }
@@ -131,6 +125,10 @@ modelBase_nClass <- nClass(
       }
     },
     reset = function(sizes = list(), inits = list(), data = list(), allData = NULL) {
+      sizes <- checkInputList(sizes)
+      data <- checkInputList(data)
+      inits <- checkInputList(inits)
+
       allSizes <- self$defaultSizes
       if (!missing(sizes)) {
         for (nm in names(sizes)) {
@@ -150,15 +148,24 @@ modelBase_nClass <- nClass(
       }
       if (length(allInits)) set_from_list(allInits)
 
-      if (missing(inits)) {
-        allInits <- self$defaultInits
-      } else if (length(inits)) set_from_list(inits)
-
       if (is.null(allData)) {
         allData <- self$defaultData
-        if (!missing(data)) { # this and the next line used inits. was that a typo? I think so.
+        if (!missing(data)) {
           for (nm in names(data)) {
             allData[[nm]] <- data[[nm]]
+          }
+        }
+      }
+      # Make sure to overwrite NAs in `data` with non-NA values from `inits`.
+      initsNames <- names(allInits)
+      for (nm in names(allData)) {
+        nonDataVals <- is.na(allData[[nm]])
+        if (nm %in% initsNames) {
+          if (sum(nonDataVals)) {
+            allData[[nm]][nonDataVals] <- allInits[[nm]][nonDataVals]
+          }
+          if (any(!nonDataVals & !is.na(allInits[[nm]]))) {
+            nMessage("Ignoring non-NA values in `inits` for data nodes: ", nm, ".", level = INFO)
           }
         }
       }

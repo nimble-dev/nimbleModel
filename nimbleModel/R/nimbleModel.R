@@ -23,41 +23,22 @@ nimbleModel <- function(code,
   # For the moment this goes through (original) nimbleModel R6 class and then nimbleModel nClass. Clean that up once ideas are in place.
   # Presumably everything would be in Rpublic initialize for modelBaseClass, so this function will just call modelBase_nClass$new().
 
-  if (length(constants) && sum(names(constants) == "")) {
-    stop("nimbleModel: 'constants' must be a named list")
-  }
-  if (length(dimensions) && sum(names(dimensions) == "")) {
-    stop("nimbleModel: 'dimensions' must be a named list")
-  }
   if (length(inits) > 0 && is.list(inits[[1]])) {
     nMessage("Detected JAGS-style initial values, provided as a list of lists. Using the first set of initial values", level = INFO)
     inits <- inits[[1]]
   }
-  if (length(inits)) {
-    unnamed <- which(names(inits) == "")
-    if (length(unnamed) || is.null(names(inits))) {
-      nMessage("One or more unnamed elements found in inits.", level = WARN)
-      if (length(unnamed)) {
-        inits <- inits[-unnamed]
-      } else {
-        inits <- list()
-      }
-    }
-  }
 
-  if (length(data) && sum(names(data) == "")) {
-    stop("nimbleModel: 'data' must be a named list")
-  }
+  dimensions <- checkInputList(dimensions)
+  constants <- checkInputList(constants)
+  data <- checkInputList(data)
+  inits <- checkInputList(inits)
+
   if (any(!sapply(data, function(x) {
     is.numeric(x) || is.logical(x) ||
       (is.data.frame(x) && all(sapply(x, "is.numeric")))
   }))) {
     stop("nimbleModel: elements of 'data' must be numeric")
   }
-
-  # TODO: determine if we will need these.
-  origInits <- inits
-  origData <- data
 
   modelDef <- modelDefClass$new(code,
     constants = constants,
@@ -74,6 +55,25 @@ nimbleModel <- function(code,
     return(specificModelClass)
   }
   model <- specificModelClass$new()
+}
+
+checkInputList <- function(input) {
+  type <- substitute(input)
+  if (length(input)) {
+    if (!is.list(input)) {
+      stop("`", type, "` must be a named list")
+    }
+    unnamed <- which(names(input) == "")
+    if (length(unnamed) || is.null(names(input))) {
+      nMessage("One or more unnamed elements found in `", type, "`.", level = WARN)
+      if (length(unnamed)) {
+        input <- input[-unnamed]
+      } else {
+        input <- list()
+      }
+    }
+  }
+  return(input)
 }
 
 make_modelClass_from_nimbleModel <- function(modelDef, data, inits, name = NULL) {
