@@ -11,7 +11,7 @@ getNodes <- function(model, nodes,
                      returnScalarComponents = FALSE,
                      .sort = FALSE, .aggregate = TRUE) {
   if (!missing(nodes) && is.null(nodes)) {
-    return(nodes)
+    return(list())
   }
   # A single nodeRange can have elements that don't share a sortID when converted to calcRange representation,
   # so we can't sort nodeRanges.

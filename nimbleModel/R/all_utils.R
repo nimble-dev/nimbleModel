@@ -185,3 +185,19 @@ evalNumeric <- function(expr) {
   }
   return(expr)
 }
+
+checkNodeRangeList <- function(nodeRanges, model, empty = logical()) {
+  if (!length(nodeRanges)) {
+    return(empty)
+  }
+  if (is.character(nodeRanges)) {
+    nodeRanges <- model$getNodes(nodeRanges)
+  }
+  if (!is.list(nodeRanges)) {
+    nodeRanges <- list(nodeRanges)
+  }
+  if (!all(sapply(nodeRanges, inherits, "nodeRangeClass"))) {
+    stop("argument must be a `nodeRange` or list of `nodeRange`s")
+  }
+  return(nodeRanges)
+}

@@ -247,14 +247,9 @@ modelBase_nClass <- nClass(
     # need to be part of model class since the declaration info is embedded in the input nodeRanges arg.
     # Think more about this.
     getDistribution = function(nodeRanges) {
-      if (!is.list(nodeRanges)) {
-        nodeRanges <- list(nodeRanges)
-      }
-      if (!all(sapply(nodeRanges, inherits, "nodeRangeClass"))) {
-        stop("getDistribution: argument must be a `nodeRange` or list of `nodeRange`s")
-      }
+      nodeRanges <- checkNodeRangeList(nodeRanges, self, character())
       RHSonly <- sapply(nodeRanges, function(x) is.null(x$decl))
-      result <- rep(NA, length(RHSonly))
+      result <- rep(NA_character_, length(RHSonly))
       result[!RHSonly] <- sapply(nodeRanges[!RHSonly], function(x) x$decl$distributionName)
       return(result)
     },
@@ -269,61 +264,35 @@ modelBase_nClass <- nClass(
       return(nimbleModel::getDimension(nodeRange$decl$distributionName, params, valueOnly, includeParams))
     },
     isStoch = function(nodeRanges) {
-      if (!is.list(nodeRanges)) {
-        nodeRanges <- list(nodeRanges)
-      }
-      if (!all(sapply(nodeRanges, inherits, "nodeRangeClass"))) {
-        stop("isStoch: argument must be a `nodeRange` or list of `nodeRange`s")
-      }
+      nodeRanges <- checkNodeRangeList(nodeRanges, self)
       RHSonly <- sapply(nodeRanges, function(x) is.null(x$decl))
       result <- rep(FALSE, length(RHSonly))
       result[!RHSonly] <- sapply(nodeRanges[!RHSonly], function(x) x$decl$stoch)
       return(result)
     },
     isDeterm = function(nodeRanges) {
-      if (!is.list(nodeRanges)) {
-        nodeRanges <- list(nodeRanges)
-      }
-      if (!all(sapply(nodeRanges, inherits, "nodeRangeClass"))) {
-        stop("isDeterm: argument must be a `nodeRange` or list of `nodeRange`s")
-      }
+      nodeRanges <- checkNodeRangeList(nodeRanges, self)
       RHSonly <- sapply(nodeRanges, function(x) is.null(x$decl))
       result <- rep(FALSE, length(RHSonly))
       result[!RHSonly] <- sapply(nodeRanges[!RHSonly], function(x) !x$decl$stoch)
       return(result)
     },
     isDiscrete = function(nodeRanges) {
-      if (!is.list(nodeRanges)) {
-        nodeRanges <- list(nodeRanges)
-      }
-      if (!all(sapply(nodeRanges, inherits, "nodeRangeClass"))) {
-        stop("isDiscrete: argument must be a `nodeRange` or list of `nodeRange`s")
-      }
+      nodeRanges <- checkNodeRangeList(nodeRanges, self)
       RHSonly <- sapply(nodeRanges, function(x) is.null(x$decl))
       result <- rep(NA, length(RHSonly))
       result[!RHSonly] <- sapply(nodeRanges[!RHSonly], function(x) nimbleModel::isDiscrete(x$decl$distributionName))
       return(result)
     },
     isMultivariate = function(nodeRanges) {
-      if (!is.list(nodeRanges)) {
-        nodeRanges <- list(nodeRanges)
-      }
-      if (!all(sapply(nodeRanges, inherits, "nodeRangeClass"))) {
-        stop("isMultivariate: argument must be a `nodeRange` or list of `nodeRange`s")
-      }
+      nodeRanges <- checkNodeRangeList(nodeRanges, self)
       stoch <- isStoch(nodeRanges)
       result <- rep(NA, length(nodeRanges))
       result[stoch] <- sapply(nodeRanges[stoch], function(x) getValueDim(getDistributionInfo(x$decl$distributionName)) > 0)
       return(result)
     },
     isBinary = function(nodeRanges) {
-      if (!is.list(nodeRanges)) {
-        nodeRanges <- list(nodeRanges)
-      }
-      if (!all(sapply(nodeRanges, inherits, "nodeRangeClass"))) {
-        stop("isBinary: argument must be a `nodeRange` or list of `nodeRange`s")
-      }
-
+      nodeRanges <- checkNodeRangeList(nodeRanges, self)
       result <- rep(NA, length(nodeRanges))
       stoch <- isStoch(nodeRanges)
       dists <- getDistribution(nodeRanges[stoch])
@@ -338,12 +307,7 @@ modelBase_nClass <- nClass(
       return(result)
     },
     isTruncated = function(nodeRanges) {
-      if (!is.list(nodeRanges)) {
-        nodeRanges <- list(nodeRanges)
-      }
-      if (!all(sapply(nodeRanges, inherits, "nodeRangeClass"))) {
-        stop("isTruncated: argument must be a `nodeRange` or list of `nodeRange`s")
-      }
+      nodeRanges <- checkNodeRangeList(nodeRanges, self)
       RHSonly <- sapply(nodeRanges, function(x) is.null(x$decl))
       result <- rep(NA, length(RHSonly))
       result[!RHSonly] <- sapply(nodeRanges[!RHSonly], function(x) x$decl$truncated)
@@ -353,6 +317,9 @@ modelBase_nClass <- nClass(
       # Returns list or vector of boolean indicators of being data, at the node level.
       # Handles either character string input, as in nimble, or list of node/varRanges.
       # As with nimble, if any element of a multivariate node is data, then the whole node is flagged as data.
+      if (!length(nodeRanges)) {
+        return(logical())
+      }
       returnList <- FALSE
       if (inherits(nodeRanges, "varRangeClass")) {
         nodeRanges <- list(nodeRanges)
