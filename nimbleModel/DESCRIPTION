@@ -55,6 +55,7 @@ Collate:
     instructions.R
     instrRunners.R
     nimbleModel.R
+    conjugacy.R
     zzz.R
 
     

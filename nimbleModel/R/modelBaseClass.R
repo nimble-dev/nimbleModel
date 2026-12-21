@@ -529,6 +529,17 @@ modelBase_nClass <- nClass(
         split = TRUE, check = TRUE, allowDiscreteLatent = FALSE
       )
     },
+    checkConjugacy = function(nodes, restrictLink = NULL) {
+      if (missing(nodes)) nodes <- getNodeNames(stochOnly = TRUE, includeData = FALSE)
+      if (is.character(nodes)) {
+        nodes <- self$getNodes(nodes)
+      }
+      if (!is.list(nodes)) {
+        nodes <- list(nodes)
+      }
+      result <- lapply(nodes, \(x) conjugacyRelationshipsObject$checkConjugacy(self, x, restrictLink = restrictLink))
+      result[!sapply(result, is.null)]
+    },
     calc_op = function(instr, fn, fn_cpp) {
       # No nodes means the whole model.
       instrList <- if (missing(instr)) makeAllNodesInstrList(self) else makeInstrList(self, instr)
